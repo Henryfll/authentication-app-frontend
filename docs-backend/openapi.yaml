@@ -1,0 +1,2889 @@
+openapi: 3.1.0
+info:
+  title: Authentication App API
+  description: Servicio centralizado de autenticaciÃ³n y control de acceso a aplicaciones.
+  license:
+    name: Proprietary
+  version: 0.1.0-SNAPSHOT
+servers:
+- url: http://localhost
+  description: Servidor desde el que se ha obtenido este contrato
+security:
+- bearer: []
+paths:
+  /api/v1/users/me/password:
+    put:
+      tags:
+      - Me
+      summary: Cambiar la contraseÃ±a
+      description: Pide la contraseÃ±a actual. Cierra todas las demÃ¡s sesiones del
+        usuario; la sesiÃ³n actual se mantiene.
+      operationId: changeMyPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: ContraseÃ±a cambiada. Se cierran las demÃ¡s sesiones del usuario
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST,\
+            \ INVALID_CURRENT_PASSWORD, PASSWORD_POLICY_VIOLATION"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      security:
+      - bearer: []
+  /api/v1/admin/users/{userId}/password:
+    put:
+      tags:
+      - Admin Â· Users
+      summary: Restablecer la contraseÃ±a de un usuario
+      description: Sustituye la recuperaciÃ³n por email mientras no exista. Levanta
+        el bloqueo temporal por intentos fallidos y cierra todas las sesiones del
+        usuario.
+      operationId: resetUserPassword
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: ContraseÃ±a restablecida. Se cierran todas las sesiones del
+            usuario
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST,\
+            \ PASSWORD_POLICY_VIOLATION"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: USER_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}/roles/{roleId}/permissions:
+    put:
+      tags:
+      - Admin Â· Roles & permissions
+      summary: Definir el conjunto completo de permisos de un rol
+      operationId: replaceRolePermissions
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplacePermissionsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND, ROLE_NOT_FOUND,\
+            \ PERMISSION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: CONFLICT"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Error. CÃ³digos posibles: BUSINESS_RULE_VIOLATION"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}/access/{userId}:
+    get:
+      tags:
+      - Admin Â· Access
+      summary: Obtener el acceso de un usuario a una aplicaciÃ³n
+      operationId: getAccess
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND, ACCESS_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    put:
+      tags:
+      - Admin Â· Access
+      summary: Conceder o actualizar el acceso de un usuario a una aplicaciÃ³n
+      description: "Reemplaza la configuraciÃ³n completa del acceso: estado (por defecto\
+        \ ACTIVE), vigencia y roles. `validUntil` vacÃ­o significa que no caduca. Responde\
+        \ 201 si el acceso es nuevo y 200 si ya existÃ­a."
+      operationId: grantAccess
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantAccessRequest"
+        required: true
+      responses:
+        "201":
+          description: Acceso concedido por primera vez
+          headers:
+            Location:
+              description: URL del acceso
+              style: simple
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessResponse"
+        "200":
+          description: El acceso ya existÃ­a y se ha actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND, USER_NOT_FOUND,\
+            \ ROLE_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: CONFLICT"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    delete:
+      tags:
+      - Admin Â· Access
+      summary: Revocar el acceso
+      description: El acceso queda en estado REVOKED; se puede volver a conceder con
+        PUT.
+      operationId: revokeAccess
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Acceso revocado (queda en estado REVOKED)
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: ACCESS_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Renovar los tokens
+      description: "Los clientes WEB envÃ­an la cookie del refresh token; los MOBILE,\
+        \ el body `{\"refreshToken\": \"...\"}`. Cada refresh token se puede usar\
+        \ una sola vez: reutilizarlo revoca la sesiÃ³n completa."
+      operationId: refreshTokens
+      parameters:
+      - name: X-Client-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: refresh_token
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: Tokens renovados (el refresh token anterior deja de valer)
+          headers:
+            Set-Cookie:
+              description: "Solo en clientes WEB: cookie `refresh_token` (HttpOnly,\
+                \ SameSite=Strict, Path=/api/v1/auth)"
+              style: simple
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTH_INVALID_CLIENT, INVALID_REFRESH_TOKEN,\
+            \ REFRESH_TOKEN_REUSED, AUTH_ACCOUNT_INACTIVE"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: ACCESS_NOT_GRANTED"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: "Error. CÃ³digos posibles: TOO_MANY_REQUESTS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      security: []
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Cerrar la sesiÃ³n actual (la del access token)
+      operationId: logout
+      responses:
+        "204":
+          description: SesiÃ³n cerrada
+          headers:
+            Set-Cookie:
+              description: Borra la cookie `refresh_token` de los clientes WEB
+              style: simple
+              schema:
+                type: string
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/auth/logout-all:
+    post:
+      tags:
+      - Auth
+      summary: Cerrar todas las sesiones del usuario en todos sus dispositivos
+      operationId: logoutAll
+      responses:
+        "204":
+          description: Todas las sesiones cerradas
+          headers:
+            Set-Cookie:
+              description: Borra la cookie `refresh_token` de los clientes WEB
+              style: simple
+              schema:
+                type: string
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Login con email y contraseÃ±a
+      description: "Abre una sesiÃ³n y emite un access token (JWT RS256) para la aplicaciÃ³\
+        n del cliente indicado en X-Client-Id, mÃ¡s un refresh token: en cookie HttpOnly\
+        \ para clientes WEB y en el campo `refreshToken` para clientes MOBILE."
+      operationId: login
+      parameters:
+      - name: X-Client-Id
+        in: header
+        description: client_id pÃºblico del cliente (web o mÃ³vil)
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: SesiÃ³n abierta
+          headers:
+            Set-Cookie:
+              description: "Solo en clientes WEB: cookie `refresh_token` (HttpOnly,\
+                \ SameSite=Strict, Path=/api/v1/auth)"
+              style: simple
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTH_INVALID_CLIENT, AUTH_INVALID_CREDENTIALS,\
+            \ AUTH_ACCOUNT_INACTIVE"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: ACCESS_NOT_GRANTED"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: "Error. CÃ³digos posibles: TOO_MANY_REQUESTS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      security: []
+  /api/v1/admin/users:
+    get:
+      tags:
+      - Admin Â· Users
+      summary: Listar usuarios (paginado)
+      operationId: listUsers
+      parameters:
+      - name: email
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+          - DISABLED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseUserResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    post:
+      tags:
+      - Admin Â· Users
+      summary: Crear un usuario
+      operationId: createUser
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+        required: true
+      responses:
+        "201":
+          description: Usuario creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              style: simple
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST,\
+            \ PASSWORD_POLICY_VIOLATION"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: USER_EMAIL_ALREADY_EXISTS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications:
+    get:
+      tags:
+      - Admin Â· Applications
+      summary: Listar aplicaciones (paginado)
+      operationId: listApplications
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseApplicationResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    post:
+      tags:
+      - Admin Â· Applications
+      summary: Registrar una aplicaciÃ³n
+      operationId: createApplication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateApplicationRequest"
+        required: true
+      responses:
+        "201":
+          description: AplicaciÃ³n registrada
+          headers:
+            Location:
+              description: URL del recurso creado
+              style: simple
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: APPLICATION_CODE_ALREADY_EXISTS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}/roles:
+    get:
+      tags:
+      - Admin Â· Roles & permissions
+      summary: Listar los roles de una aplicaciÃ³n con sus permisos
+      operationId: listRoles
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    post:
+      tags:
+      - Admin Â· Roles & permissions
+      summary: Crear un rol
+      operationId: createRole
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoleRequest"
+        required: true
+      responses:
+        "201":
+          description: Rol creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              style: simple
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND, PERMISSION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: ROLE_ALREADY_EXISTS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Error. CÃ³digos posibles: BUSINESS_RULE_VIOLATION"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}/permissions:
+    get:
+      tags:
+      - Admin Â· Roles & permissions
+      summary: Listar los permisos de una aplicaciÃ³n
+      operationId: listPermissions
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PermissionResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    post:
+      tags:
+      - Admin Â· Roles & permissions
+      summary: Crear un permiso
+      operationId: createPermission
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePermissionRequest"
+        required: true
+      responses:
+        "201":
+          description: Permiso creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              style: simple
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: PERMISSION_ALREADY_EXISTS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}/clients:
+    get:
+      tags:
+      - Admin Â· Application clients
+      summary: Listar los clientes de una aplicaciÃ³n
+      operationId: listClients
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClientResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    post:
+      tags:
+      - Admin Â· Application clients
+      summary: "Registrar un cliente (web, mÃ³vil o servicio)"
+      description: "Para clientes SERVICE la respuesta incluye `clientSecret`. Es\
+        \ la Ãºnica vez que se muestra: solo se guarda su hash."
+      operationId: createClient
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClientRequest"
+        required: true
+      responses:
+        "201":
+          description: "Cliente registrado. Para clientes SERVICE incluye el secreto,\
+            \ que solo se muestra ahora"
+          headers:
+            Location:
+              description: URL del recurso creado
+              style: simple
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: CLIENT_ID_ALREADY_EXISTS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Error. CÃ³digos posibles: INVALID_CLIENT_CONFIGURATION"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}/clients/{clientId}/secret:
+    post:
+      tags:
+      - Admin Â· Application clients
+      summary: Regenerar el secreto de un cliente SERVICE
+      description: El secreto anterior deja de ser vÃ¡lido inmediatamente.
+      operationId: rotateClientSecret
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND, CLIENT_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Error. CÃ³digos posibles: INVALID_CLIENT_CONFIGURATION"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/users/{userId}/status:
+    patch:
+      tags:
+      - Admin Â· Users
+      summary: Cambiar el estado de un usuario
+      operationId: changeUserStatus
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeUserStatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: USER_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: CONFLICT"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}:
+    get:
+      tags:
+      - Admin Â· Applications
+      summary: Obtener una aplicaciÃ³n
+      operationId: getApplication
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    patch:
+      tags:
+      - Admin Â· Applications
+      summary: Actualizar una aplicaciÃ³n
+      description: Solo se modifican los campos enviados. El cÃ³digo no se puede cambiar.
+      operationId: updateApplication
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateApplicationRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND, ROLE_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: CONFLICT"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Error. CÃ³digos posibles: BUSINESS_RULE_VIOLATION"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}/clients/{clientId}:
+    patch:
+      tags:
+      - Admin Â· Application clients
+      summary: Actualizar un cliente
+      description: Solo se modifican los campos enviados. `client_id` y plataforma
+        son fijos.
+      operationId: updateClient
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateClientRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND, CLIENT_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Error. CÃ³digos posibles: CONFLICT"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Error. CÃ³digos posibles: INVALID_CLIENT_CONFIGURATION"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/users/me:
+    get:
+      tags:
+      - Me
+      summary: Perfil del usuario autenticado
+      operationId: getMe
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      security:
+      - bearer: []
+  /api/v1/users/me/sessions:
+    get:
+      tags:
+      - Me
+      summary: Sesiones activas del usuario
+      description: '`current` marca la sesiÃ³n del access token usado en la peticiÃ³n.'
+      operationId: listMySessions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SessionResponse"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/users/me/applications:
+    get:
+      tags:
+      - Me
+      summary: Aplicaciones a las que el usuario puede entrar ahora
+      description: "Solo accesos activos, dentro de su vigencia, de aplicaciones activas."
+      operationId: listMyApplications
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MyApplicationResponse"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      security:
+      - bearer: []
+  /api/v1/admin/users/{userId}:
+    get:
+      tags:
+      - Admin Â· Users
+      summary: Obtener un usuario
+      operationId: getUser
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: USER_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/users/{userId}/access:
+    get:
+      tags:
+      - Admin Â· Access
+      summary: Accesos de un usuario a todas las aplicaciones
+      operationId: listUserAccess
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccessResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: USER_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/audit-events:
+    get:
+      tags:
+      - Admin Â· Audit
+      summary: "Consultar la auditorÃ­a (paginado, del mÃ¡s reciente al mÃ¡s antiguo)"
+      description: '`userId` filtra los eventos en los que el usuario es actor o destinatario.
+        `from` es inclusivo y `to` exclusivo (ISO-8601).'
+      operationId: searchAuditEvents
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - LOGIN_SUCCEEDED
+          - LOGIN_FAILED
+          - ACCOUNT_TEMPORARILY_LOCKED
+          - ACCOUNT_UNLOCKED
+          - LOGOUT
+          - LOGOUT_ALL
+          - SESSION_REVOKED
+          - REFRESH_TOKEN_REUSED
+          - USER_CREATED
+          - USER_STATUS_CHANGED
+          - PASSWORD_CHANGED
+          - PASSWORD_RESET
+          - ACCESS_GRANTED
+          - ACCESS_REVOKED
+          - APPLICATION_CREATED
+          - APPLICATION_UPDATED
+          - CLIENT_CREATED
+          - CLIENT_UPDATED
+          - CLIENT_SECRET_ROTATED
+          - PERMISSION_CREATED
+          - ROLE_CREATED
+          - ROLE_PERMISSIONS_CHANGED
+      - name: userId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: applicationId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseAuditEventResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}/roles/{roleId}:
+    get:
+      tags:
+      - Admin Â· Roles & permissions
+      summary: Obtener un rol con sus permisos
+      operationId: getRole
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND, ROLE_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/admin/applications/{appId}/access:
+    get:
+      tags:
+      - Admin Â· Access
+      summary: Usuarios con acceso a una aplicaciÃ³n (paginado)
+      operationId: listApplicationAccess
+      parameters:
+      - name: appId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+          - REVOKED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseAccessResponse"
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Error. CÃ³digos posibles: INSUFFICIENT_PERMISSIONS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: APPLICATION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /.well-known/jwks.json:
+    get:
+      tags:
+      - Auth
+      summary: Claves pÃºblicas (JWKS) para validar los access tokens
+      operationId: getJwks
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      security: []
+  /api/v1/users/me/sessions/{sessionId}:
+    delete:
+      tags:
+      - Me
+      summary: Cerrar una sesiÃ³n concreta (p. ej. un dispositivo perdido)
+      operationId: revokeMySession
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: SesiÃ³n cerrada
+        "400":
+          description: "Error. CÃ³digos posibles: VALIDATION_ERROR, MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Error. CÃ³digos posibles: AUTHENTICATION_REQUIRED, INVALID_TOKEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Error. CÃ³digos posibles: SESSION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Error. CÃ³digos posibles: INTERNAL_ERROR"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+components:
+  schemas:
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 128
+          minLength: 0
+        newPassword:
+          type: string
+          maxLength: 128
+          minLength: 0
+      required:
+      - currentPassword
+      - newPassword
+    ResetPasswordRequest:
+      type: object
+      properties:
+        newPassword:
+          type: string
+          maxLength: 128
+          minLength: 0
+      required:
+      - newPassword
+    ReplacePermissionsRequest:
+      type: object
+      properties:
+        permissionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+          minItems: 0
+          uniqueItems: true
+      required:
+      - permissionIds
+    PermissionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - code
+      - createdAt
+      - description
+      - id
+    RoleResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PermissionResponse"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - applicationId
+      - code
+      - createdAt
+      - description
+      - id
+      - name
+      - permissions
+      - updatedAt
+    GrantAccessRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+          - REVOKED
+        roleIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 0
+          uniqueItems: true
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+      required:
+      - roleIds
+    AccessResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        application:
+          $ref: "#/components/schemas/ApplicationSummary"
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+          - REVOKED
+        effective:
+          type: boolean
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type:
+          - string
+          - "null"
+          format: date-time
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleSummary"
+        grantedBy:
+          type:
+          - string
+          - "null"
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - application
+      - createdAt
+      - effective
+      - grantedBy
+      - id
+      - roles
+      - status
+      - updatedAt
+      - userId
+      - validFrom
+      - validUntil
+    ApplicationSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - id
+      - name
+    RoleSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+      required:
+      - code
+      - id
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          maxLength: 200
+          minLength: 0
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        expiresAt:
+          type: string
+          format: date-time
+        refreshToken:
+          type: string
+        refreshTokenExpiresAt:
+          type: string
+          format: date-time
+        application:
+          type: string
+        sessionId:
+          type: string
+          format: uuid
+      required:
+      - accessToken
+      - application
+      - expiresAt
+      - expiresIn
+      - refreshTokenExpiresAt
+      - sessionId
+      - tokenType
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          maxLength: 128
+          minLength: 0
+        deviceName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - email
+      - password
+    CreateUserRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          maxLength: 128
+          minLength: 0
+        firstName:
+          type: string
+          maxLength: 100
+          minLength: 0
+        lastName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - email
+      - password
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+          - DISABLED
+        emailVerified:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - email
+      - emailVerified
+      - firstName
+      - id
+      - lastName
+      - status
+      - updatedAt
+    CreateApplicationRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 50
+          minLength: 0
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+        description:
+          type: string
+          maxLength: 1000
+          minLength: 0
+      required:
+      - code
+      - name
+    ApplicationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+        selfRegistration:
+          type: boolean
+        defaultRoleId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - code
+      - createdAt
+      - defaultRoleId
+      - description
+      - id
+      - name
+      - selfRegistration
+      - status
+      - updatedAt
+    CreateRoleRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 50
+          minLength: 0
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+        description:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        permissionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+          minItems: 0
+          uniqueItems: true
+      required:
+      - code
+      - name
+    CreatePermissionRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 100
+          minLength: 0
+        description:
+          type: string
+          maxLength: 1000
+          minLength: 0
+      required:
+      - code
+    CreateClientRequest:
+      type: object
+      properties:
+        clientId:
+          type: string
+          maxLength: 100
+          minLength: 0
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+        platform:
+          type: string
+          enum:
+          - WEB
+          - MOBILE
+          - SERVICE
+        allowedOrigins:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          maxItems: 20
+          minItems: 0
+        accessTokenTtlSeconds:
+          type: integer
+          format: int32
+        refreshTokenTtlSeconds:
+          type: integer
+          format: int32
+      required:
+      - name
+      - platform
+    ClientResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        clientId:
+          type: string
+        name:
+          type: string
+        platform:
+          type: string
+          enum:
+          - WEB
+          - MOBILE
+          - SERVICE
+        confidential:
+          type: boolean
+        allowedOrigins:
+          type: array
+          items:
+            type: string
+        accessTokenTtlSeconds:
+          type: integer
+          format: int64
+        refreshTokenTtlSeconds:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        clientSecret:
+          type: string
+      required:
+      - accessTokenTtlSeconds
+      - allowedOrigins
+      - applicationId
+      - clientId
+      - confidential
+      - createdAt
+      - id
+      - name
+      - platform
+      - refreshTokenTtlSeconds
+      - status
+      - updatedAt
+    ChangeUserStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+          - DISABLED
+      required:
+      - status
+    UpdateApplicationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+        description:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+        selfRegistration:
+          type: boolean
+        defaultRoleId:
+          type: string
+          format: uuid
+    UpdateClientRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+        allowedOrigins:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          maxItems: 20
+          minItems: 0
+        accessTokenTtlSeconds:
+          type: integer
+          format: int32
+        refreshTokenTtlSeconds:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+    MeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+          - DISABLED
+        emailVerified:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - email
+      - emailVerified
+      - firstName
+      - id
+      - lastName
+      - status
+    SessionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        application:
+          type:
+          - string
+          - "null"
+        clientId:
+          type:
+          - string
+          - "null"
+        platform:
+          type:
+          - string
+          - "null"
+        deviceName:
+          type:
+          - string
+          - "null"
+        ipAddress:
+          type:
+          - string
+          - "null"
+        userAgent:
+          type:
+          - string
+          - "null"
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+      required:
+      - application
+      - clientId
+      - createdAt
+      - current
+      - deviceName
+      - id
+      - ipAddress
+      - lastUsedAt
+      - platform
+      - userAgent
+    MyApplicationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - id
+      - name
+      - roles
+    PageResponseUserResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+      required:
+      - content
+      - page
+      - size
+      - totalElements
+      - totalPages
+    AuditEventResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - LOGIN_SUCCEEDED
+          - LOGIN_FAILED
+          - ACCOUNT_TEMPORARILY_LOCKED
+          - ACCOUNT_UNLOCKED
+          - LOGOUT
+          - LOGOUT_ALL
+          - SESSION_REVOKED
+          - REFRESH_TOKEN_REUSED
+          - USER_CREATED
+          - USER_STATUS_CHANGED
+          - PASSWORD_CHANGED
+          - PASSWORD_RESET
+          - ACCESS_GRANTED
+          - ACCESS_REVOKED
+          - APPLICATION_CREATED
+          - APPLICATION_UPDATED
+          - CLIENT_CREATED
+          - CLIENT_UPDATED
+          - CLIENT_SECRET_ROTATED
+          - PERMISSION_CREATED
+          - ROLE_CREATED
+          - ROLE_PERMISSIONS_CHANGED
+        actorUserId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        targetUserId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        applicationId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        ipAddress:
+          type:
+          - string
+          - "null"
+        details:
+          type: object
+          additionalProperties: {}
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - actorUserId
+      - applicationId
+      - createdAt
+      - details
+      - id
+      - ipAddress
+      - targetUserId
+      - type
+    PageResponseAuditEventResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEventResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+      required:
+      - content
+      - page
+      - size
+      - totalElements
+      - totalPages
+    PageResponseApplicationResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApplicationResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+      required:
+      - content
+      - page
+      - size
+      - totalElements
+      - totalPages
+    PageResponseAccessResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+      required:
+      - content
+      - page
+      - size
+      - totalElements
+      - totalPages
+    Problem:
+      type: object
+      description: Error de la API (RFC 9457 Problem Details)
+      properties:
+        code:
+          type: string
+          description: Identificador estable del error. Es lo que debe usar el cliente
+            para decidir
+          enum:
+          - VALIDATION_ERROR
+          - MALFORMED_REQUEST
+          - RESOURCE_NOT_FOUND
+          - METHOD_NOT_ALLOWED
+          - UNSUPPORTED_MEDIA_TYPE
+          - CONFLICT
+          - BUSINESS_RULE_VIOLATION
+          - INTERNAL_ERROR
+          - TOO_MANY_REQUESTS
+          - USER_NOT_FOUND
+          - USER_EMAIL_ALREADY_EXISTS
+          - PASSWORD_POLICY_VIOLATION
+          - INVALID_CURRENT_PASSWORD
+          - APPLICATION_NOT_FOUND
+          - APPLICATION_CODE_ALREADY_EXISTS
+          - CLIENT_NOT_FOUND
+          - CLIENT_ID_ALREADY_EXISTS
+          - INVALID_CLIENT_CONFIGURATION
+          - PERMISSION_NOT_FOUND
+          - PERMISSION_ALREADY_EXISTS
+          - ROLE_NOT_FOUND
+          - ROLE_ALREADY_EXISTS
+          - ACCESS_NOT_FOUND
+          - ACCESS_NOT_GRANTED
+          - AUTH_INVALID_CLIENT
+          - AUTH_INVALID_CREDENTIALS
+          - AUTH_ACCOUNT_INACTIVE
+          - AUTHENTICATION_REQUIRED
+          - INVALID_TOKEN
+          - INSUFFICIENT_PERMISSIONS
+          - INVALID_REFRESH_TOKEN
+          - REFRESH_TOKEN_REUSED
+          - SESSION_NOT_FOUND
+        status:
+          type: integer
+          format: int32
+          description: Estado HTTP
+        title:
+          type: string
+          description: "TÃ­tulo breve, en inglÃ©s. No mostrar al usuario"
+        detail:
+          type: string
+          description: "ExplicaciÃ³n, en inglÃ©s. No mostrar al usuario"
+        instance:
+          type: string
+          description: Ruta de la peticiÃ³n que fallÃ³
+        timestamp:
+          type: string
+          format: date-time
+          description: "Momento del error, en UTC"
+        type:
+          type: string
+          description: Siempre `about:blank` cuando estÃ¡ presente
+        errors:
+          type: array
+          description: Errores por campo. Solo en errores de validaciÃ³n
+          items:
+            $ref: "#/components/schemas/ProblemFieldError"
+        retryAfterSeconds:
+          type: integer
+          format: int32
+          description: Segundos que hay que esperar. Solo en `TOO_MANY_REQUESTS`
+        id:
+          type: string
+          description: "Identificador que se buscÃ³ y no existe. Solo en los errores\
+            \ 404 de negocio. Es un texto: en `ACCESS_NOT_FOUND` es `idUsuario@idAplicaciÃ³\
+            n`"
+      required:
+      - code
+      - status
+      - timestamp
+      - title
+    ProblemFieldError:
+      type: object
+      properties:
+        field:
+          type: string
+          description: Nombre del campo del cuerpo o del parÃ¡metro
+        message:
+          type: string
+          description: "Motivo, en inglÃ©s"
+      required:
+      - field
+      - message
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
