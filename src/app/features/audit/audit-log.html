@@ -1,0 +1,168 @@
+<h1>Auditoría</h1>
+
+<form class="toolbar" (submit)="$event.preventDefault(); search()" role="search">
+  <div class="field">
+    <label for="f-type">Tipo de evento</label>
+    <select id="f-type" (change)="type.set($any($event.target).value || null)">
+      <option value="">Todos</option>
+      @for (t of types; track t) {
+        <option [value]="t" [selected]="type() === t">{{ typeLabel(t) }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="f-app">Aplicación</label>
+    @if (applications().length) {
+      <select id="f-app" (change)="applicationId.set($any($event.target).value)">
+        <option value="">Todas</option>
+        @for (a of applications(); track a.id) {
+          <option [value]="a.id" [selected]="applicationId() === a.id">{{ a.name }} ({{ a.code }})</option>
+        }
+      </select>
+    } @else {
+      <input id="f-app" autocomplete="off" placeholder="Identificador" [value]="applicationId()" (input)="applicationId.set($any($event.target).value)" />
+    }
+  </div>
+  <div class="field">
+    <label for="f-user">Usuario (identificador, como actor o destinatario)</label>
+    <input
+      id="f-user"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="userId()"
+      (input)="userId.set($any($event.target).value)"
+      [attr.aria-invalid]="userIdInvalid()"
+      aria-describedby="f-user-error"
+    />
+    <p id="f-user-error" class="field-error" aria-live="polite">
+      @if (userIdInvalid()) {
+        Debe ser un identificador (UUID).
+      }
+    </p>
+  </div>
+  <div class="field">
+    <label for="f-from">Desde</label>
+    <input id="f-from" type="datetime-local" [value]="from()" (input)="from.set($any($event.target).value)" />
+  </div>
+  <div class="field">
+    <label for="f-to">Hasta (exclusivo)</label>
+    <input
+      id="f-to"
+      type="datetime-local"
+      [value]="to()"
+      (input)="to.set($any($event.target).value)"
+      [attr.aria-invalid]="rangeInvalid()"
+      aria-describedby="f-to-error"
+    />
+    <p id="f-to-error" class="field-error" aria-live="polite">
+      @if (rangeInvalid()) {
+        «Hasta» debe ser posterior a «Desde».
+      }
+    </p>
+  </div>
+  <div class="buttons">
+    <button type="submit" class="primary" [disabled]="userIdInvalid() || rangeInvalid()">Buscar</button>
+    <button type="button" (click)="clear()">Limpiar</button>
+  </div>
+</form>
+
+@if (error(); as message) {
+  <p role="alert">{{ message }}</p>
+  <button type="button" (click)="load()">Reintentar</button>
+} @else if (loading() && !result()) {
+  <p role="status">Cargando…</p>
+} @else if (result(); as r) {
+  @if (r.content.length === 0) {
+    <p>No hay eventos que coincidan con la búsqueda.</p>
+  } @else {
+    <div class="table-wrap" [attr.aria-busy]="loading()">
+      <table>
+        <caption class="visually-hidden">
+          Eventos de auditoría, del más reciente al más antiguo
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Evento</th>
+            <th scope="col">Actor</th>
+            <th scope="col">Destinatario</th>
+            <th scope="col">Aplicación</th>
+            <th scope="col">IP</th>
+            <th scope="col"><span class="visually-hidden">Detalle</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (event of r.content; track event.id) {
+            <tr [class.selected]="selected()?.id === event.id">
+              <td>{{ event.createdAt | date: 'medium' }}</td>
+              <td>{{ typeLabel(event.type) }}</td>
+              <td class="id">{{ userName(event.actorUserId) }}</td>
+              <td class="id">{{ userName(event.targetUserId) }}</td>
+              <td class="id">{{ appName(event.applicationId) }}</td>
+              <td>{{ event.ipAddress || '—' }}</td>
+              <td>
+                <button
+                  type="button"
+                  (click)="select(event)"
+                  [attr.aria-expanded]="selected()?.id === event.id"
+                  [attr.aria-label]="'Detalle de ' + typeLabel(event.type)"
+                >
+                  Detalle
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (selected(); as event) {
+      <section class="panel" aria-labelledby="detail-title">
+        <h2 id="detail-title">{{ typeLabel(event.type) }}</h2>
+        <dl>
+          <dt>Fecha</dt>
+          <dd>{{ event.createdAt | date: 'long' }}</dd>
+          <dt>Actor</dt>
+          <dd>
+            {{ userName(event.actorUserId) }}
+            @if (event.actorUserId && canCopy(event.actorUserId, userName(event.actorUserId))) {
+              <button type="button" (click)="copy(event.actorUserId)">Copiar identificador</button>
+            }
+          </dd>
+          <dt>Destinatario</dt>
+          <dd>
+            {{ userName(event.targetUserId) }}
+            @if (event.targetUserId && canCopy(event.targetUserId, userName(event.targetUserId))) {
+              <button type="button" (click)="copy(event.targetUserId)">Copiar identificador</button>
+            }
+          </dd>
+          <dt>Aplicación</dt>
+          <dd>{{ appName(event.applicationId) }}</dd>
+          <dt>IP</dt>
+          <dd>{{ event.ipAddress || '—' }}</dd>
+          @if (failReason(); as reason) {
+            <dt>Motivo</dt>
+            <dd>{{ reason }}</dd>
+          }
+        </dl>
+        @if (copied(); as value) {
+          <p class="success" role="status">Identificador copiado: {{ value }}</p>
+        }
+        <h3>Detalles</h3>
+        @if (detailText(); as text) {
+          <pre class="details">{{ text }}</pre>
+        } @else {
+          <p>Este evento no tiene detalles.</p>
+        }
+      </section>
+    }
+
+    <nav class="pager" aria-label="Paginación">
+      <button type="button" (click)="goTo(page() - 1)" [disabled]="page() <= 0">Anterior</button>
+      <span role="status">
+        Página {{ r.page + 1 }} de {{ r.totalPages || 1 }} · {{ r.totalElements }} eventos
+      </span>
+      <button type="button" (click)="goTo(page() + 1)" [disabled]="page() + 1 >= r.totalPages">Siguiente</button>
+    </nav>
+  }
+}

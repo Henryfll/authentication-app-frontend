@@ -19,6 +19,9 @@ import { AuthService } from '../../core/auth/auth.service';
         @if (auth.hasPermission('access:read') && auth.hasPermission('applications:read')) {
           <a routerLink="/administradores" routerLinkActive="active">Administradores</a>
         }
+        @if (auth.hasPermission('audit:read')) {
+          <a routerLink="/auditoria" routerLinkActive="active">Auditoría</a>
+        }
         <a routerLink="/cuenta" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Mi cuenta</a>
         <a routerLink="/cuenta/sesiones" routerLinkActive="active">Mis sesiones</a>
       </nav>

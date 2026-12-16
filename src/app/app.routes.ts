@@ -93,6 +93,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/applications/client-form').then((m) => m.ClientForm),
       },
       {
+        path: 'auditoria',
+        title: 'Auditoría',
+        canActivate: [permissionGuard('audit:read')],
+        loadComponent: () => import('./features/audit/audit-log').then((m) => m.AuditLog),
+      },
+      {
         path: 'cuenta',
         title: 'Mi cuenta',
         loadComponent: () => import('./features/account/account').then((m) => m.Account),
