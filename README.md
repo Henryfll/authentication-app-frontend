@@ -24,7 +24,8 @@ Antes de usar la consola contra un backend, hay que **registrar el origen** en e
 | `npm run build` | Compilación de producción en `dist/` |
 | `npm run api:generate` | Regenera `src/api/schema.d.ts` desde `docs-backend/openapi.json` |
 | `npm run api:check` | Falla si los tipos generados no están al día (OA-03) |
-| `npm run e2e` | Pruebas de extremo a extremo con Playwright (ver abajo) |
+| `npm run e2e` | Pruebas de extremo a extremo con Playwright, incluida la accesibilidad (ver abajo) |
+| `npm run e2e:secure` | Compila y prueba la aplicación servida con la CSP y las cabeceras de despliegue (ver «Seguridad y despliegue») |
 
 ## Pruebas de extremo a extremo
 
@@ -39,7 +40,23 @@ E2E_EMAIL=admin@ejemplo.com E2E_PASSWORD='...' npm run e2e
 - Comparten una cuenta de administrador y «Cerrar todas» cierra **todas** sus sesiones: usa una cuenta de desarrollo y no las ejecutes en paralelo.
 - El backend limita a 10 logins por minuto y por correo y toda la suite usa la misma cuenta: el helper `login` espera la cuenta atrás de la pantalla y reintenta, así que una ejecución completa tarda ~1 minuto.
 - Los usuarios no se pueden borrar: cada ejecución deja usuarios `e2e-*@example.test` en la base de desarrollo (`docker compose down -v` en el backend para empezar de cero).
+- `e2e/a11y.e2e.ts` recorre todas las pantallas con axe-core (WCAG 2.1 AA, ACC-01). axe no mide el orden del foco ni el sentido de los textos: no sustituye una revisión manual con teclado y lector de pantalla.
 - Todavía no corren en la integración continua porque necesitan un backend accesible desde el runner.
+
+## Seguridad y despliegue
+
+La compilación de producción no lleva scripts ni estilos en línea, así que admite una CSP sin `unsafe-inline` ni
+`unsafe-eval` (SEC-02). Los estilos de componente que Angular inyecta al arrancar usan un **nonce** que el servidor
+genera en cada respuesta y escribe en `index.html` (marcador `CSP_NONCE`).
+
+- `deploy/security-headers.conf.template`: CSP, HSTS, `Referrer-Policy: no-referrer`, `nosniff`, `Permissions-Policy`
+  y `Cross-Origin-Opener-Policy`. `${API_ORIGIN}` es el origen de la API (el de `apiBaseUrl`).
+- `deploy/nginx.conf.template`: servidor estático de ejemplo (nonce con `sub_filter`, `config.json` sin caché,
+  recursos con huella cacheables, `index.html` como respaldo de las rutas). **No se ha probado con nginx.**
+- `npm run e2e:secure` sirve `dist/` con `scripts/serve-secure.mjs`, que lee las cabeceras del fragmento anterior,
+  y comprueba en un navegador real que la consola funciona sin violaciones de la CSP y que un script en línea se bloquea.
+- `config.json` se edita en el servidor, sin recompilar. Si cambia el origen de la API, cambia también `${API_ORIGIN}`.
+- HTTPS y HSTS (SEC-01) dependen de quien termine TLS; la consola solo debería publicarse en una red restringida (SEC-10).
 
 ## Contrato de la API
 

@@ -8,6 +8,7 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>
-  <app-root></app-root>
+  <!-- El servidor sustituye CSP_NONCE por un valor distinto en cada respuesta (ver deploy/nginx.conf.template). -->
+  <app-root ngCspNonce="CSP_NONCE"></app-root>
 </body>
 </html>
