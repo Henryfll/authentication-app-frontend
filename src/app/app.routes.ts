@@ -69,6 +69,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/roles/app-roles').then((m) => m.AppRoles),
       },
       {
+        path: 'aplicaciones/:appId/accesos',
+        title: 'Accesos',
+        canActivate: [permissionGuard('access:read')],
+        loadComponent: () => import('./features/access/app-access').then((m) => m.AppAccess),
+      },
+      {
+        path: 'administradores',
+        title: 'Administradores de la plataforma',
+        canActivate: [permissionGuard('access:read')],
+        loadComponent: () => import('./features/access/platform-admins').then((m) => m.PlatformAdmins),
+      },
+      {
         path: 'aplicaciones/:appId/clientes/nuevo',
         title: 'Nuevo cliente',
         canActivate: [permissionGuard('applications:write')],

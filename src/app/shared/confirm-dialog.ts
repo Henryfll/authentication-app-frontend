@@ -6,6 +6,8 @@ export interface ConfirmOptions {
   readonly title: string;
   readonly message: string;
   readonly confirmLabel?: string;
+  /** Confirmación reforzada: el botón solo se activa al escribir exactamente este texto. */
+  readonly requireText?: string;
 }
 
 /**
@@ -19,9 +21,20 @@ export interface ConfirmOptions {
     <dialog #dialog [attr.aria-labelledby]="id + '-title'" (cancel)="finish(false)">
       <h2 [id]="id + '-title'">{{ shownTitle() }}</h2>
       <p>{{ shownMessage() }}</p>
+      @if (required(); as text) {
+        <label [for]="id + '-typed'">Para confirmar, escribe <strong>{{ text }}</strong></label>
+        <input
+          [id]="id + '-typed'"
+          class="typed"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="typed()"
+          (input)="typed.set($any($event.target).value)"
+        />
+      }
       <div class="actions">
         <button type="button" (click)="finish(false)">Cancelar</button>
-        <button type="button" class="danger" (click)="finish(true)">{{ shownConfirmLabel() }}</button>
+        <button type="button" class="danger" [disabled]="!canConfirm()" (click)="finish(true)">{{ shownConfirmLabel() }}</button>
       </div>
     </dialog>
   `,
@@ -34,6 +47,12 @@ export interface ConfirmOptions {
     }
     dialog::backdrop {
       background: rgb(16 24 40 / 0.5);
+    }
+    .typed {
+      display: block;
+      width: 100%;
+      margin: 0.25rem 0 1rem;
+      box-sizing: border-box;
     }
     h2 {
       margin-top: 0;
@@ -57,11 +76,16 @@ export class ConfirmDialog {
   protected readonly shownMessage = computed(() => this.#override()?.message ?? this.message());
   protected readonly shownConfirmLabel = computed(() => this.#override()?.confirmLabel ?? this.confirmLabel());
 
+  protected readonly required = computed(() => this.#override()?.requireText ?? null);
+  protected readonly typed = signal('');
+  protected readonly canConfirm = computed(() => this.required() === null || this.typed() === this.required());
+
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   #resolve: ((confirmed: boolean) => void) | undefined;
 
   open(options?: ConfirmOptions): Promise<boolean> {
     this.#override.set(options ?? null);
+    this.typed.set('');
     return new Promise((resolve) => {
       this.#resolve = resolve;
       const dialog = this.dialog().nativeElement;

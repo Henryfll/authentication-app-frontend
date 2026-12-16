@@ -1,0 +1,239 @@
+<p>
+  <a routerLink="/aplicaciones">Aplicaciones</a> ›
+  @if (app(); as app) {
+    <a [routerLink]="['/aplicaciones', app.id]">{{ app.name }}</a>
+  }
+</p>
+
+@if (loading()) {
+  <p role="status">Cargando…</p>
+} @else if (loadMessage(); as text) {
+  <h1>{{ loadError()?.status === 404 ? 'Aplicación no encontrada' : 'No se pudo cargar la aplicación' }}</h1>
+  <p role="alert">{{ text }}</p>
+  @if (loadError()?.status !== 404) {
+    <button type="button" (click)="load()">Reintentar</button>
+  }
+} @else if (app(); as app) {
+  <h1>{{ isPlatform() ? 'Administradores de la plataforma' : 'Accesos · ' + app.name }}</h1>
+  @if (isPlatform()) {
+    <p class="notice">
+      Estos accesos deciden quién entra a esta consola. Para dar de alta a un administrador, crea primero el usuario y
+      concédele aquí un rol (<code>SUPER_ADMIN</code>, <code>APP_MANAGER</code>, <code>ACCESS_MANAGER</code> o
+      <code>AUDITOR</code>). No puedes suspender ni revocar tu propio acceso.
+      @if (canReadUsers) {
+        <a routerLink="/usuarios/nuevo">Crear usuario</a>
+      }
+    </p>
+  }
+
+  <section class="panel wide" aria-labelledby="list-title">
+    <div class="toolbar">
+      <h2 id="list-title">{{ isPlatform() ? 'Administradores' : 'Accesos' }}</h2>
+      <div class="field">
+        <label for="filter-status">Estado</label>
+        <select id="filter-status" (change)="setFilter($any($event.target).value)">
+          <option value="">Todos</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ statusLabel(s) }}</option>
+          }
+        </select>
+      </div>
+      <span class="spacer"></span>
+      @if (canWrite) {
+        <button type="button" class="primary" (click)="startNew()">Conceder acceso</button>
+      }
+    </div>
+
+    <p [class]="message()?.kind === 'error' ? 'form-error' : 'success'" role="status">{{ message()?.text }}</p>
+
+    @if (listError(); as text) {
+      <p role="alert">{{ text }}</p>
+      <button type="button" (click)="loadList()">Reintentar</button>
+    } @else if (accesses(); as result) {
+      @if (result.content.length === 0) {
+        <p>No hay accesos que coincidan.</p>
+      } @else {
+        <div class="table-wrap" [attr.aria-busy]="listLoading()">
+          <table>
+            <caption class="visually-hidden">
+              Accesos de la aplicación
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Usuario</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Roles</th>
+                <th scope="col">Desde</th>
+                <th scope="col">Hasta</th>
+                <th scope="col">Vigencia</th>
+                <th scope="col"><span class="visually-hidden">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of result.content; track item.id) {
+                <tr>
+                  <td>
+                    @if (canReadUsers) {
+                      <a [routerLink]="['/usuarios', item.userId]">{{ who(item.userId) }}</a>
+                    } @else {
+                      <span class="code">{{ item.userId }}</span>
+                    }
+                    @if (isSelf(item.userId)) {
+                      <span class="badge">Tú</span>
+                    }
+                  </td>
+                  <td>{{ statusLabel(item.status) }}</td>
+                  <td>{{ item.roles.length ? roleCodes(item) : '—' }}</td>
+                  <td>{{ item.validFrom | date: 'medium' }}</td>
+                  <td>{{ item.validUntil ? (item.validUntil | date: 'medium') : 'Sin fin' }}</td>
+                  <td>
+                    <span class="badge" [class.off]="!item.effective">
+                      {{ item.effective ? 'Efectivo' : 'No efectivo' }}
+                    </span>
+                  </td>
+                  <td class="actions">
+                    @if (canWrite) {
+                      <button type="button" (click)="startEdit(item)" [attr.aria-label]="'Editar acceso de ' + who(item.userId)">
+                        Editar
+                      </button>
+                      @if (item.status !== 'REVOKED' && !(isPlatform() && isSelf(item.userId))) {
+                        <button type="button" (click)="revoke(item)" [attr.aria-label]="'Revocar acceso de ' + who(item.userId)">
+                          Revocar
+                        </button>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <nav class="pager" aria-label="Paginación">
+          <button type="button" (click)="goTo(page() - 1)" [disabled]="page() <= 0">Anterior</button>
+          <span role="status">Página {{ result.page + 1 }} de {{ result.totalPages || 1 }} · {{ result.totalElements }} resultados</span>
+          <button type="button" (click)="goTo(page() + 1)" [disabled]="page() + 1 >= result.totalPages">Siguiente</button>
+        </nav>
+      }
+    } @else {
+      <p role="status">Cargando…</p>
+    }
+  </section>
+
+  @if (target(); as t) {
+    <section class="panel wide" aria-labelledby="editor-title">
+      <h2 id="editor-title">{{ t.isNew ? 'Conceder acceso' : 'Editar acceso de ' + who(t.userId) }}</h2>
+      <p class="hint">
+        Se reemplaza la configuración completa. Suspender o revocar cierra las sesiones del usuario en esta aplicación.
+      </p>
+
+      <form (submit)="$event.preventDefault(); save()">
+        @if (t.isNew) {
+          @if (!canReadUsers) {
+            <p role="alert">Necesitas el permiso users:read para buscar al usuario. Concede el acceso desde su ficha.</p>
+          } @else if (t.userId) {
+            <p>
+              Usuario: <strong>{{ who(t.userId) }}</strong>
+              <button type="button" (click)="startNew()">Cambiar</button>
+            </p>
+          } @else {
+            <div class="field">
+              <label for="user-search">Buscar usuario por correo</label>
+              <div class="inline">
+                <input
+                  id="user-search"
+                  type="search"
+                  autocomplete="off"
+                  [value]="search()"
+                  (input)="search.set($any($event.target).value)"
+                  (keydown.enter)="$event.preventDefault(); searchUsers()"
+                />
+                <button type="button" (click)="searchUsers()">Buscar</button>
+              </div>
+            </div>
+            @if (searchError(); as text) {
+              <p role="alert">{{ text }}</p>
+            }
+            @if (candidates(); as found) {
+              <ul class="candidates" aria-label="Usuarios encontrados">
+                @for (user of found; track user.id) {
+                  <li>
+                    <button type="button" (click)="pick(user)">{{ user.email }}</button>
+                  </li>
+                } @empty {
+                  <li>Ningún usuario coincide.</li>
+                }
+              </ul>
+            }
+          }
+        }
+
+        @if (t.userId) {
+          <div class="field">
+            <label for="grant-status">Estado</label>
+            <select id="grant-status" [value]="status()" (change)="status.set($any($event.target).value)">
+              @for (s of offeredStatuses(); track s) {
+                <option [value]="s">{{ statusLabel(s) }}</option>
+              }
+            </select>
+            @if (isPlatform() && targetIsSelf()) {
+              <p class="hint">No puedes suspender tu propio acceso a la consola.</p>
+            }
+          </div>
+
+          <fieldset>
+            <legend>Roles</legend>
+            @if (rolesError(); as text) {
+              <p role="alert">{{ text }}</p>
+              <button type="button" (click)="loadRoles()">Reintentar</button>
+            }
+            @for (role of roles(); track role.id) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="selectedRoles().has(role.id)"
+                  (change)="toggleRole(role.id, $any($event.target).checked)"
+                />
+                {{ role.name }} <code>{{ role.code }}</code>
+              </label>
+            } @empty {
+              @if (!rolesError()) {
+                <p>Esta aplicación no tiene roles.</p>
+              }
+            }
+          </fieldset>
+
+          <div class="field">
+            <label for="valid-from">Válido desde (opcional)</label>
+            <input id="valid-from" type="datetime-local" [value]="validFrom()" (input)="validFrom.set($any($event.target).value)" />
+          </div>
+          <div class="field">
+            <label for="valid-until">Válido hasta (opcional)</label>
+            <input
+              id="valid-until"
+              type="datetime-local"
+              [value]="validUntil()"
+              (input)="validUntil.set($any($event.target).value)"
+              [attr.aria-invalid]="datesInvalid()"
+              aria-describedby="dates-error"
+            />
+            <p id="dates-error" class="field-error" aria-live="polite">
+              @if (datesInvalid()) {
+                La fecha de fin debe ser posterior a la de inicio.
+              }
+            </p>
+          </div>
+
+          @if (editorError(); as text) {
+            <p class="form-error" role="alert">{{ text }}</p>
+          }
+        }
+        <div class="actions">
+          <button type="button" (click)="cancelEdit()">Cancelar</button>
+          <button type="submit" class="primary" [disabled]="saving() || !t.userId || datesInvalid()">Guardar acceso</button>
+        </div>
+      </form>
+    </section>
+  }
+}
+
+<app-confirm-dialog #confirm />

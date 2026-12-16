@@ -110,7 +110,11 @@
     }
   </section>
 
-  <p><a class="button" [routerLink]="['/aplicaciones', app.id, 'roles']">Roles y permisos</a></p>
+  <p class="links"><a class="button" [routerLink]="['/aplicaciones', app.id, 'roles']">Roles y permisos</a>
+    @if (canReadAccess) {
+      <a class="button" [routerLink]="['/aplicaciones', app.id, 'accesos']">{{ isPlatform() ? 'Administradores' : 'Accesos' }}</a>
+    }
+  </p>
 
   <section class="panel wide" aria-labelledby="clients-title">
     <div class="heading">

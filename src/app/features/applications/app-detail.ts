@@ -34,6 +34,7 @@ export class AppDetail implements OnInit {
   protected readonly deliveryLabel = deliveryLabel;
   protected readonly platformLabel = platformLabel;
   protected readonly canWrite = inject(AuthService).hasPermission('applications:write');
+  protected readonly canReadAccess = inject(AuthService).hasPermission('access:read');
 
   protected readonly app = signal<Application | null>(null);
   protected readonly loading = signal(true);
