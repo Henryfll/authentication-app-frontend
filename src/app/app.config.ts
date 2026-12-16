@@ -27,8 +27,11 @@ export const appConfig: ApplicationConfig = {
     // La aplicación no arranca hasta tener config.json (sección 4.2) y haber intentado restaurar
     // la sesión (AUTH-04), para que el login no parpadee. Ambos pasos van en orden: restore necesita la config.
     provideAppInitializer(async () => {
-      await inject(AppConfigService).load();
-      await inject(AuthService).restore();
+      // inject() solo funciona antes del primer await.
+      const config = inject(AppConfigService);
+      const auth = inject(AuthService);
+      await config.load();
+      await auth.restore();
     }),
   ],
 };
