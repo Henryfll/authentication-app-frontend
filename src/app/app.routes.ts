@@ -63,6 +63,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/applications/app-detail').then((m) => m.AppDetail),
       },
       {
+        path: 'aplicaciones/:appId/roles',
+        title: 'Roles y permisos',
+        canActivate: [permissionGuard('applications:read')],
+        loadComponent: () => import('./features/roles/app-roles').then((m) => m.AppRoles),
+      },
+      {
         path: 'aplicaciones/:appId/clientes/nuevo',
         title: 'Nuevo cliente',
         canActivate: [permissionGuard('applications:write')],

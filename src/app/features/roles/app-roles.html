@@ -1,0 +1,249 @@
+<p>
+  <a routerLink="/aplicaciones">Aplicaciones</a> ›
+  @if (app(); as app) {
+    <a [routerLink]="['/aplicaciones', app.id]">{{ app.name }}</a>
+  }
+</p>
+
+@if (loading()) {
+  <p role="status">Cargando…</p>
+} @else if (loadMessage(); as message) {
+  <h1>{{ loadError()?.status === 404 ? 'Aplicación no encontrada' : 'No se pudo cargar la aplicación' }}</h1>
+  <p role="alert">{{ message }}</p>
+  @if (loadError()?.status !== 404) {
+    <button type="button" (click)="load()">Reintentar</button>
+  }
+} @else if (app(); as app) {
+  <h1>Roles y permisos · {{ app.name }}</h1>
+  <p class="notice">
+    Los permisos y los roles no se pueden editar ni borrar una vez creados; solo se puede cambiar qué permisos tiene
+    cada rol.
+  </p>
+
+  <section class="panel wide" aria-labelledby="permissions-title">
+    <h2 id="permissions-title">Permisos</h2>
+
+    @if (permissionsError(); as message) {
+      <p role="alert">{{ message }}</p>
+      <button type="button" (click)="loadPermissions()">Reintentar</button>
+    } @else if (permissions(); as items) {
+      @if (items.length === 0) {
+        <p>Esta aplicación no tiene permisos.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">
+              Permisos de la aplicación
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Código</th>
+                <th scope="col">Descripción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (permission of items; track permission.id) {
+                <tr>
+                  <td><code>{{ permission.code }}</code></td>
+                  <td>{{ permission.description || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <p role="status">Cargando…</p>
+    }
+
+    @if (canWrite) {
+      <h3>Nuevo permiso</h3>
+      <form [formGroup]="permissionForm" (ngSubmit)="createPermission()" novalidate>
+        <div class="field">
+          <label for="permission-code">Código</label>
+          <input
+            id="permission-code"
+            formControlName="code"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            [attr.maxlength]="permissionMax"
+            aria-describedby="permission-code-hint permission-code-error"
+            [attr.aria-invalid]="permissionInvalid()"
+          />
+          <p id="permission-code-hint" class="hint">
+            Formato <code>recurso:accion</code> (admite más niveles, como <code>reports:sales:export</code>): minúsculas,
+            dígitos y guiones.
+          </p>
+          <p id="permission-code-error" class="field-error" aria-live="polite">
+            @if (permissionCodeError(); as message) {
+              {{ message }}
+            } @else if (permissionInvalid()) {
+              El código no cumple el formato recurso:accion.
+            }
+          </p>
+        </div>
+        <div class="field">
+          <label for="permission-description">Descripción (opcional)</label>
+          <input id="permission-description" formControlName="description" autocomplete="off" />
+        </div>
+        <p [class]="permissionMessage()?.kind === 'error' ? 'form-error' : 'success'" role="status">
+          {{ permissionMessage()?.text }}
+        </p>
+        <div>
+          <button type="submit" class="primary" [disabled]="creatingPermission()">Crear permiso</button>
+        </div>
+      </form>
+    }
+  </section>
+
+  <section class="panel wide" aria-labelledby="roles-title">
+    <h2 id="roles-title">Roles</h2>
+    <p [class]="roleMessage()?.kind === 'error' ? 'form-error' : 'success'" role="status">
+      {{ roleMessage()?.text }}
+    </p>
+
+    @if (rolesError(); as message) {
+      <p role="alert">{{ message }}</p>
+      <button type="button" (click)="loadRoles()">Reintentar</button>
+    } @else if (roles(); as items) {
+      @if (items.length === 0) {
+        <p>Esta aplicación no tiene roles.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">
+              Roles de la aplicación
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Rol</th>
+                <th scope="col">Permisos</th>
+                <th scope="col"><span class="visually-hidden">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (role of items; track role.id) {
+                <tr>
+                  <td>
+                    {{ role.name }}
+                    <span class="code">{{ role.code }}</span>
+                    @if (role.description) {
+                      <span class="code">{{ role.description }}</span>
+                    }
+                  </td>
+                  <td class="chips">
+                    @for (permission of role.permissions; track permission.id) {
+                      <code>{{ permission.code }}</code>
+                    } @empty {
+                      Sin permisos
+                    }
+                  </td>
+                  <td class="actions">
+                    @if (canWrite) {
+                      <button type="button" (click)="startEdit(role)" [attr.aria-label]="'Editar permisos de ' + role.code">
+                        Editar permisos
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <p role="status">Cargando…</p>
+    }
+
+    @if (editing(); as role) {
+      <form class="editor" (submit)="$event.preventDefault(); savePermissions()" aria-labelledby="edit-title">
+        <h3 id="edit-title">Permisos del rol {{ role.code }}</h3>
+        <p class="hint">Se reemplaza el conjunto completo: lo que no esté marcado, el rol lo pierde.</p>
+        <fieldset>
+          <legend>Permisos</legend>
+          @for (permission of permissions() ?? []; track permission.id) {
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="draft().has(permission.id)"
+                (change)="toggleDraft(permission.id, $any($event.target).checked)"
+              />
+              <code>{{ permission.code }}</code>
+            </label>
+          } @empty {
+            <p>No hay permisos que asignar. Crea alguno primero.</p>
+          }
+        </fieldset>
+        @if (editMessage(); as message) {
+          <p class="form-error" role="alert">{{ message.text }}</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="cancelEdit()">Cancelar</button>
+          <button type="submit" class="primary" [disabled]="savingPermissions()">Guardar permisos</button>
+        </div>
+      </form>
+    }
+
+    @if (canWrite) {
+      <h3>Nuevo rol</h3>
+      <form [formGroup]="roleForm" (ngSubmit)="createRole()" novalidate>
+        <div class="field">
+          <label for="role-code">Código</label>
+          <input
+            id="role-code"
+            formControlName="code"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            aria-describedby="role-code-hint role-code-error"
+            [attr.aria-invalid]="roleInvalid('code')"
+          />
+          <p id="role-code-hint" class="hint">
+            2 a 50 caracteres: mayúsculas, dígitos y guion bajo. Empieza por una letra. Ejemplo: <code>APP_MANAGER</code>.
+          </p>
+          <p id="role-code-error" class="field-error" aria-live="polite">
+            @if (roleCodeError(); as message) {
+              {{ message }}
+            } @else if (roleInvalid('code')) {
+              El código no cumple las reglas.
+            }
+          </p>
+        </div>
+        <div class="field">
+          <label for="role-name">Nombre</label>
+          <input id="role-name" formControlName="name" autocomplete="off" [attr.aria-invalid]="roleInvalid('name')" />
+          <p class="field-error" aria-live="polite">
+            @if (roleInvalid('name')) {
+              El nombre es obligatorio (máximo 100 caracteres).
+            }
+          </p>
+        </div>
+        <div class="field">
+          <label for="role-description">Descripción (opcional)</label>
+          <input id="role-description" formControlName="description" autocomplete="off" />
+        </div>
+        <fieldset>
+          <legend>Permisos iniciales</legend>
+          @for (permission of permissions() ?? []; track permission.id) {
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="newRolePermissions().has(permission.id)"
+                (change)="toggleNew(permission.id, $any($event.target).checked)"
+              />
+              <code>{{ permission.code }}</code>
+            </label>
+          } @empty {
+            <p>No hay permisos todavía.</p>
+          }
+        </fieldset>
+        <div>
+          <button type="submit" class="primary" [disabled]="creatingRole()">Crear rol</button>
+        </div>
+      </form>
+    }
+  </section>
+}
+
+<app-confirm-dialog #confirm />
