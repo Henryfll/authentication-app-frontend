@@ -82,7 +82,7 @@ Ver la lista completa de limitaciones en la [sección 12](#12-limitaciones-del-b
 | D1 | **Alcance** | Solo consola · consola + portal · + móvil | ✔ **Decidido: solo la consola de administración web** | Los usuarios finales no acceden a este frontend |
 | D2 | **Framework** | — | ✔ **Fuera de este documento:** se decide en otro proyecto (criterios debajo) | Los requisitos de este documento no dependen del framework |
 | D3 | **Stack móvil** | — | **No aplica** (D1) | — |
-| D4 | **Topología de despliegue** | Mismo origen (proxy con `/api`) · Mismo sitio (`app.dominio.com` + `auth.dominio.com`) | **Mismo sitio como mínimo; mismo origen es lo más simple** | La cookie del refresh token es `SameSite=Strict`: si el frontend y la API están en **sitios distintos** (dominios registrables diferentes), el navegador **no enviará la cookie** y el login no se podrá renovar |
+| D4 | **Topología de despliegue** | Mismo origen (proxy con `/api`) · Mismo sitio (`app.dominio.com` + `auth.dominio.com`) | **Mismo sitio con `refreshDelivery=COOKIE`; para dominios distintos, `refreshDelivery=BODY`** | Con `COOKIE` (`SameSite=Strict`), si el frontend y la API están en **sitios distintos** el navegador **no enviará la cookie** y el login no se podrá renovar. Un cliente registrado con `refreshDelivery=BODY` recibe el refresh token en el cuerpo y funciona desde **cualquier dominio** (ver AUTH-03) |
 | D5 | **Aplicación `portal`** | — | **No aplica** (D1): la consola usa solo `auth-admin-web` | — |
 | D6 | **Login compartido para otras aplicaciones** | — | **No aplica** (D1) | — |
 | D7 | **Idiomas** | Solo español · español + inglés | Español, con textos externalizados | Los mensajes del backend están en inglés (sección 8) |
@@ -253,9 +253,9 @@ Los orígenes son `esquema://host[:puerto]`, sin ruta, y como máximo 20.
 
 | ID | Requisito |
 |---|---|
-| ENV-01 | Todas las peticiones a la API usan `credentials: 'include'` (o equivalente), porque el refresh token viaja en una cookie |
+| ENV-01 | Con `refreshDelivery=COOKIE`, todas las peticiones a la API usan `credentials: 'include'` (o equivalente), porque el refresh token viaja en una cookie. Con `BODY` no es necesario |
 | ENV-02 | La documentación del frontend incluye el paso de registrar el origen de cada entorno y avisa del retraso de hasta 30 s |
-| ENV-03 | En producción, el frontend y la API se sirven desde el **mismo sitio** (decisión D4) y por **HTTPS**: la cookie lleva el atributo `Secure` |
+| ENV-03 | En producción se sirve por **HTTPS**. Con `refreshDelivery=COOKIE` el frontend y la API deben estar en el **mismo sitio** (decisión D4); con `BODY` pueden estar en dominios distintos, siempre que el origen esté registrado en `allowedOrigins` |
 
 ### 4.5 Levantar el backend para desarrollar
 
@@ -305,7 +305,7 @@ sequenceDiagram
 |---|---|---|
 | AUTH-01 | **Login:** `POST /api/v1/auth/login` con cabecera `X-Client-Id` y cuerpo `{ email, password, deviceName? }`. Enviar `deviceName` (por ejemplo, navegador y sistema) para que el usuario reconozca sus sesiones | El nombre aparece en «Mis sesiones» |
 | AUTH-02 | El **access token se guarda solo en memoria** (variable o estado de la aplicación). **Nunca** en `localStorage`, `sessionStorage`, cookies propias, IndexedDB ni en la URL | Un XSS no podría llevarse un token persistente |
-| AUTH-03 | El frontend web **nunca ve el refresh token**: viaja en una cookie `HttpOnly`. No existe en el cuerpo de la respuesta de un cliente `WEB`. El código **no debe intentar leerlo ni enviarlo en el cuerpo** | El backend rechaza un refresh web con el token en el cuerpo (`INVALID_REFRESH_TOKEN`) |
+| AUTH-03 | **`refreshDelivery=COOKIE`:** el frontend **nunca ve el refresh token** (cookie `HttpOnly`); no viene en el cuerpo y el código **no debe leerlo ni enviarlo en el cuerpo**. **`refreshDelivery=BODY`** (cualquier dominio): el login y el refresh devuelven `refreshToken` en el cuerpo, que se envía en `POST /auth/refresh` como `{ "refreshToken": "…" }`; hay que **sustituirlo por el nuevo en cada refresh** (rotación). Guardarlo en memoria o, mejor, en una cookie `HttpOnly` del propio backend de la aplicación (BFF); `localStorage` solo asumiendo el riesgo de XSS | El backend rechaza el transporte que no corresponde al cliente (`INVALID_REFRESH_TOKEN`) |
 | AUTH-04 | **Restaurar la sesión al cargar:** al arrancar la aplicación, llamar a `POST /auth/refresh`. Si responde `200`, hay sesión; si responde `401`, mostrar el login. Mientras tanto, mostrar un estado de carga (sin parpadeo del login) | La memoria se pierde al recargar |
 | AUTH-05 | **Renovación proactiva:** renovar unos 60 s antes de `expiresAt`. **Renovación reactiva:** ante un `401` con código `INVALID_TOKEN`, renovar una vez y repetir la petición; si vuelve a fallar, ir al login | Evita errores visibles al usuario |
 | AUTH-06 | **Un solo refresh a la vez**, dentro de la pestaña (las llamadas simultáneas esperan al mismo) **y entre pestañas** (por ejemplo, con la Web Locks API, `navigator.locks`). Como el navegador comparte la cookie, la segunda pestaña enviará la ya rotada por la primera | **Dos refresh simultáneos con el mismo token se interpretan como reutilización y cierran la sesión** |
@@ -743,7 +743,7 @@ Resumen de lo que el backend **no hace o hace de forma distinta a lo esperable**
 | L15 | **El contrato OpenAPI está desactivado en producción** por defecto | Generar el cliente contra un backend local o una copia versionada (OA-02) |
 | L16 | **Los mensajes (`title`, `detail`) están en inglés** | Traducir por `code` |
 | L17 | **No hay notificaciones en tiempo real** | Sin actualización automática: botón de recarga y refresco al volver a la pestaña |
-| L18 | El **refresh token web exige `Origin` registrado** y la cookie es `SameSite=Strict` | Mismo sitio obligatorio (D4) |
+| L18 | El **refresh token web exige `Origin` registrado**. Con `refreshDelivery=COOKIE` la cookie es `SameSite=Strict` | Mismo sitio obligatorio solo con `COOKIE`; para otros dominios, registrar el cliente con `BODY` (D4) |
 | L19 | **El backend no impide revocar el propio acceso ni el del último `SUPER_ADMIN`**, y arrancar con las variables del administrador inicial **no lo restaura** si el acceso ya existe, aunque esté revocado (*por lectura del código; no probado*). Se recupera arrancando con **otro** correo en `AUTH_BOOTSTRAP_ADMIN_EMAIL` | Confirmación reforzada en la interfaz (RF-43) |
 
 ---

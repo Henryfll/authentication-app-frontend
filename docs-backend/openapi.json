@@ -3714,6 +3714,14 @@
               "SERVICE"
             ]
           },
+          "refreshDelivery": {
+            "type": "string",
+            "enum": [
+              "COOKIE",
+              "BODY"
+            ],
+            "description": "COOKIE (solo mismo sitio) o BODY (cualquier dominio). Por defecto: COOKIE en WEB y BODY en el resto"
+          },
           "allowedOrigins": {
             "type": "array",
             "items": {
@@ -3762,6 +3770,13 @@
               "SERVICE"
             ]
           },
+          "refreshDelivery": {
+            "type": "string",
+            "enum": [
+              "COOKIE",
+              "BODY"
+            ]
+          },
           "confidential": {
             "type": "boolean"
           },
@@ -3808,6 +3823,7 @@
           "id",
           "name",
           "platform",
+          "refreshDelivery",
           "refreshTokenTtlSeconds",
           "status",
           "updatedAt"
@@ -3865,6 +3881,13 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 1
+          },
+          "refreshDelivery": {
+            "type": "string",
+            "enum": [
+              "COOKIE",
+              "BODY"
+            ]
           },
           "allowedOrigins": {
             "type": "array",
