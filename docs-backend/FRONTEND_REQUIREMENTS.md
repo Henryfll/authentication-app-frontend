@@ -75,7 +75,7 @@ Ver la lista completa de limitaciones en la [sección 12](#12-limitaciones-del-b
 
 ## 2. Decisiones pendientes
 
-**Decididas:** D1, D2 (Angular), D3, D5, D6 y D8. **Pendientes: D4 y D7.** Las recomendaciones son propuestas, no decisiones tomadas.
+**Decididas:** D1, D2 (Angular), D3, D5, D6, D7 (solo español) y D8. **Pendiente: D4.** Las recomendaciones son propuestas, no decisiones tomadas.
 
 | # | Decisión | Opciones | Recomendación | Por qué importa |
 |---|---|---|---|---|
@@ -85,7 +85,7 @@ Ver la lista completa de limitaciones en la [sección 12](#12-limitaciones-del-b
 | D4 | **Topología de despliegue** | Mismo origen (proxy con `/api`) · Mismo sitio (`app.dominio.com` + `auth.dominio.com`) | **Mismo sitio con `refreshDelivery=COOKIE`; para dominios distintos, `refreshDelivery=BODY`** | Con `COOKIE` (`SameSite=Strict`), si el frontend y la API están en **sitios distintos** el navegador **no enviará la cookie** y el login no se podrá renovar. Un cliente registrado con `refreshDelivery=BODY` recibe el refresh token en el cuerpo y funciona desde **cualquier dominio** (ver AUTH-03) |
 | D5 | **Aplicación `portal`** | — | **No aplica** (D1): la consola usa solo `auth-admin-web` | — |
 | D6 | **Login compartido para otras aplicaciones** | — | **No aplica** (D1) | — |
-| D7 | **Idiomas** | Solo español · español + inglés | Español, con textos externalizados | Los mensajes del backend están en inglés (sección 8) |
+| D7 | **Idiomas** | Solo español · español + inglés | ✔ **Decidido: solo español.** Sin librería de traducción; los textos van en español, centralizados en un único módulo por tema (códigos de error, tipos de auditoría) | Los mensajes del backend están en inglés (sección 8): se traducen por `code` |
 | D8 | **Huecos del contrato OpenAPI** | — | **Resuelto** (P0 y P1, sección 3.3) | — |
 
 ### Criterios que debe cumplir el framework
@@ -96,7 +96,7 @@ El framework es **Angular**. Lo que el backend exige al frontend no depende de �
 - **Guardas de ruta** según los permisos (AUTZ-02).
 - Mantener el access token **solo en memoria** y restaurar la sesión al cargar (AUTH-02, AUTH-04).
 - Un **cliente tipado generado** desde el contrato OpenAPI 3.1 (OA-01). Hay generadores para la mayoría de frameworks y lenguajes, pero **solo se ha probado `openapi-typescript`** (sección 3.4): si el framework elegido usa otro, conviene probar su generador con `openapi.json` antes de decidir. TypeScript es lo recomendado.
-- **Formularios con errores por campo** (ERR-03), textos externalizados (I18N-01) y accesibilidad AA (ACC).
+- **Formularios con errores por campo** (ERR-03), textos en español (I18N-01) y accesibilidad AA (ACC).
 - **Pruebas de extremo a extremo** con un navegador real (QA-04) y una compilación a **recursos estáticos** con configuración en tiempo de ejecución (DEL-01, sección 4.2).
 
 ### Implicaciones de Angular
@@ -109,7 +109,7 @@ El framework es **Angular**. Lo que el backend exige al frontend no depende de �
 | Cliente tipado (OA-01) | `openapi-typescript` genera los tipos; las llamadas pueden hacerse con `HttpClient` tipado a mano sobre esos tipos o con un generador específico de Angular (p. ej. `ng-openapi-gen`, **no probado**). Se mantiene OA-04: sin capa manual de tipos duplicados |
 | Compatibilidad TypeScript | `openapi-typescript` 7.13 exige TypeScript 5.x; comprobar que la versión de TypeScript que exige la versión de Angular elegida sea compatible (sección 3.4) |
 | Formularios con errores por campo (ERR-03) | Reactive Forms, con `setErrors` por `errors[].field` |
-| i18n (I18N-01) | `@angular/localize` o una librería de traducción en tiempo de ejecución; con la configuración cargada al arrancar (4.2) conviene la segunda |
+| Idioma (I18N-01) | Solo español: `LOCALE_ID` = `es` (registrando `localeEs`) para fechas y números, `lang="es"` en `index.html`. Sin `@angular/localize` ni librería de traducción |
 | Carga por rutas (PERF-01) | `loadComponent` / `loadChildren` |
 | Pruebas (QA-02 a QA-04) | Vitest o Jasmine/Karma para unidades, Playwright o Cypress para e2e |
 | Entrega estática (DEL-01) | `ng build` (salida en `dist/`), con `config.json` en `assets`/`public` cargado antes del arranque |
@@ -569,7 +569,7 @@ Todos los errores son **Problem Details (RFC 9457)**, con `Content-Type: applica
 
 | ID | Requisito |
 |---|---|
-| ERR-01 | Un **único** módulo traduce `code` → mensaje de usuario (con i18n) y acción. Los componentes no interpretan estados HTTP |
+| ERR-01 | Un **único** módulo traduce `code` → mensaje de usuario (en español) y acción. Los componentes no interpretan estados HTTP |
 | ERR-02 | Un `code` desconocido (el backend puede añadir nuevos) cae en un mensaje genérico según el estado HTTP, **sin romper** |
 | ERR-03 | Los errores de validación se asocian al campo concreto del formulario, no solo a un aviso global |
 | ERR-04 | Los errores de red (sin respuesta) y los `5xx` se distinguen de los de negocio, con opción de reintentar |
@@ -705,7 +705,7 @@ El **servidor es la fuente de verdad**: el frontend las replica solo para dar me
 
 | ID | Requisito |
 |---|---|
-| I18N-01 | Idioma principal **español**; **todos los textos externalizados** para poder añadir otros |
+| I18N-01 | La aplicación funciona **solo en español** (D7). No se instala librería de traducción. Los textos de dominio (códigos de error, tipos de evento de auditoría, estados) viven en diccionarios únicos, no dispersos por los componentes |
 | I18N-02 | El servidor devuelve fechas en **UTC**: mostrarlas en la zona horaria del usuario, con formato local (`Intl`). Al enviar `validFrom`/`validUntil`, convertir a UTC |
 | I18N-03 | Los **códigos de error** y los **tipos de evento de auditoría** se traducen con diccionarios propios: el backend los devuelve en inglés o como constantes |
 
@@ -769,8 +769,8 @@ Resumen de lo que el backend **no hace o hace de forma distinta a lo esperable**
 
 | Fase | Contenido | Criterio de aceptación |
 |---|---|---|
-| **F0. Decisiones y contrato** | Resolver D4 y D7 (el resto ya está decidido; D2 = Angular). ~~Backend: corregir los huecos P0 del OpenAPI~~ (hecho, 3.3). Registrar los clientes y orígenes de desarrollo | Contrato regenerado con estados, errores, campos obligatorios y rutas públicas correctos |
-| **F1. Base** | Proyecto, TypeScript estricto, cliente generado (OA-01 a OA-03), configuración en tiempo de ejecución, integración continua, sistema de diseño base e i18n | CI en verde, con la comprobación de tipos generados |
+| **F0. Decisiones y contrato** | Resolver D4 (el resto ya está decidido; D2 = Angular, D7 = solo español). ~~Backend: corregir los huecos P0 del OpenAPI~~ (hecho, 3.3). Registrar los clientes y orígenes de desarrollo | Contrato regenerado con estados, errores, campos obligatorios y rutas públicas correctos |
+| **F1. Base** | Proyecto, TypeScript estricto, cliente generado (OA-01 a OA-03), configuración en tiempo de ejecución, integración continua, sistema de diseño base y configuración regional en español | CI en verde, con la comprobación de tipos generados |
 | **F2. Autenticación** | Login, restauración de sesión, refresh proactivo y reactivo, un solo refresh a la vez, logout, sincronización entre pestañas, guardas de rutas, manejo de errores (sección 8) y la cuenta del administrador (RF-10, RF-11) | Pruebas unitarias y e2e de QA-02 y QA-04 en verde, incluida la reutilización de un refresh token |
 | **F3. Administración I** | Usuarios (RF-20 a RF-24), aplicaciones y clientes (RF-30 a RF-34) | Un administrador crea una aplicación y un cliente web y el origen se usa desde el propio frontend |
 | **F4. Administración II** | Permisos y roles (RF-35, RF-36), accesos (RF-40 a RF-43), auditoría (RF-50, RF-51) | Un administrador da acceso a un usuario y el acceso aparece como «Efectivo»; los eventos quedan en la auditoría |
@@ -781,7 +781,7 @@ Resumen de lo que el backend **no hace o hace de forma distinta a lo esperable**
 - Los requisitos de la fase se cumplen y están probados.
 - No hay tipos manuales que dupliquen el contrato (OA-04).
 - Accesibilidad y seguridad revisadas en lo que se añade.
-- Textos externalizados y traducidos.
+- Textos en español, sin literales de dominio dispersos (I18N-01).
 - Documentación actualizada (incluidas las decisiones nuevas).
 
 ---
@@ -810,7 +810,7 @@ Resumen de lo que el backend **no hace o hace de forma distinta a lo esperable**
 - [ ] Registrar el origen del frontend en `auth-admin-web` y esperar 30 s (sección 4.4).
 - [ ] Descargar `openapi.json` y versionarlo (OA-02).
 - [ ] Comprobar en el navegador que la cookie del refresh token llega (`HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth`).
-- [ ] Decidir D4 y D7 y registrar las respuestas en este documento.
+- [ ] Decidir D4 y registrar la respuesta en este documento.
 
 ### 14.4 Identificadores de operación (`operationId`)
 
