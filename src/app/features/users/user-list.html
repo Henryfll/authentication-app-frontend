@@ -51,7 +51,7 @@
         <tbody>
           @for (user of page.content; track user.id) {
             <tr>
-              <td>{{ user.email }}</td>
+              <td><a [routerLink]="['/usuarios', user.id]">{{ user.email }}</a></td>
               <td>{{ fullName(user) }}</td>
               <td>
                 <span class="badge" [class.warn]="user.status === 'LOCKED'" [class.off]="user.status === 'DISABLED'">

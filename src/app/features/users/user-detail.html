@@ -1,0 +1,148 @@
+<p><a routerLink="/usuarios">← Usuarios</a></p>
+
+@if (loading()) {
+  <p role="status">Cargando…</p>
+} @else if (loadMessage(); as message) {
+  <h1>{{ loadError()?.status === 404 ? 'Usuario no encontrado' : 'No se pudo cargar el usuario' }}</h1>
+  <p role="alert">{{ message }}</p>
+  @if (loadError()?.status !== 404) {
+    <button type="button" (click)="load()">Reintentar</button>
+  }
+} @else if (user(); as user) {
+  <h1>{{ user.email }}</h1>
+
+  <section class="panel" aria-labelledby="datos-title">
+    <h2 id="datos-title">Datos</h2>
+    <dl>
+      <dt>Nombre</dt>
+      <dd>{{ fullName(user) }}</dd>
+      <dt>Estado</dt>
+      <dd>
+        <span class="badge" [class.warn]="user.status === 'LOCKED'" [class.off]="user.status === 'DISABLED'">
+          {{ statusLabel(user.status) }}
+        </span>
+      </dd>
+      <dt>Alta</dt>
+      <dd>{{ user.createdAt | date: 'medium' }}</dd>
+      <dt>Última modificación</dt>
+      <dd>{{ user.updatedAt | date: 'medium' }}</dd>
+    </dl>
+  </section>
+
+  @if (canWrite) {
+    <section class="panel" aria-labelledby="estado-title">
+      <h2 id="estado-title">Estado de la cuenta</h2>
+      @if (isSelf()) {
+        <p class="hint">Es tu propia cuenta: no puedes bloquearla ni deshabilitarla desde aquí.</p>
+      }
+      <form class="inline" [formGroup]="statusForm" (ngSubmit)="changeStatus()">
+        <div class="field">
+          <label for="status">Nuevo estado</label>
+          <select id="status" formControlName="status">
+            <option value="">Selecciona…</option>
+            @for (status of statusOptions(); track status) {
+              <option [value]="status">{{ statusLabel(status) }}</option>
+            }
+          </select>
+        </div>
+        <button type="submit" [disabled]="statusBusy() || !statusForm.controls.status.value">Cambiar estado</button>
+      </form>
+      <p [class]="statusMessage()?.kind === 'error' ? 'form-error' : 'success'" role="status">
+        {{ statusMessage()?.text }}
+      </p>
+    </section>
+
+    <section class="panel" aria-labelledby="password-title">
+      <h2 id="password-title">Restablecer contraseña</h2>
+      <p class="hint">Sustituye a la recuperación por correo, que no existe. Se cerrarán todas sus sesiones.</p>
+      <form [formGroup]="passwordForm" (ngSubmit)="resetPassword()" novalidate>
+        <div class="field">
+          <label for="newPassword">Nueva contraseña</label>
+          <div class="password-row">
+            <input
+              id="newPassword"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="newPassword"
+              autocomplete="new-password"
+              aria-describedby="newPassword-hint newPassword-error"
+              [attr.aria-invalid]="passwordInvalid()"
+            />
+            <button type="button" (click)="showPassword.set(!showPassword())" [attr.aria-pressed]="showPassword()">
+              {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+            <button type="button" (click)="generate()">Generar</button>
+          </div>
+          <p id="newPassword-hint" class="hint">{{ rules }}</p>
+          <p id="newPassword-error" class="field-error" aria-live="polite">
+            @if (passwordServerError(); as serverMessage) {
+              {{ serverMessage }}
+            } @else if (passwordInvalid()) {
+              La contraseña debe tener entre 12 y 128 caracteres.
+            }
+          </p>
+        </div>
+        <div>
+          <button type="submit" [disabled]="passwordBusy()">Restablecer contraseña</button>
+        </div>
+      </form>
+      <p [class]="passwordMessage()?.kind === 'error' ? 'form-error' : 'success'" role="status">
+        {{ passwordMessage()?.text }}
+      </p>
+    </section>
+  }
+
+  @if (canReadAccess) {
+    <section class="panel wide" aria-labelledby="access-title">
+      <h2 id="access-title">Accesos a aplicaciones</h2>
+      @if (accessError(); as message) {
+        <p role="alert">{{ message }}</p>
+        <button type="button" (click)="loadAccess()">Reintentar</button>
+      } @else if (access(); as items) {
+        @if (items.length === 0) {
+          <p>Este usuario no tiene acceso a ninguna aplicación.</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <caption class="visually-hidden">
+                Accesos del usuario
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Aplicación</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Roles</th>
+                  <th scope="col">Desde</th>
+                  <th scope="col">Hasta</th>
+                  <th scope="col">Vigencia</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of items; track item.id) {
+                  <tr>
+                    <td>
+                      {{ item.application.name }}
+                      <span class="code">{{ item.application.code }}</span>
+                    </td>
+                    <td>{{ accessStatusLabel(item.status) }}</td>
+                    <td>{{ item.roles.length ? roleCodes(item) : '—' }}</td>
+                    <td>{{ item.validFrom | date: 'mediumDate' }}</td>
+                    <td>{{ item.validUntil ? (item.validUntil | date: 'mediumDate') : 'Sin fin' }}</td>
+                    <td>
+                      <span class="badge" [class.off]="!item.effective">
+                        {{ item.effective ? 'Efectivo' : 'No efectivo' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else {
+        <p role="status">Cargando…</p>
+      }
+    </section>
+  }
+}
+
+<app-confirm-dialog #confirm />

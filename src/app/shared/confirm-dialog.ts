@@ -1,17 +1,27 @@
-import { Component, ElementRef, input, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, input, signal, viewChild } from '@angular/core';
 
 let nextId = 0;
 
-/** Diálogo de confirmación accesible sobre `<dialog>`. Uso: `await dialog.open()` → `true` si confirma. */
+export interface ConfirmOptions {
+  readonly title: string;
+  readonly message: string;
+  readonly confirmLabel?: string;
+}
+
+/**
+ * Diálogo de confirmación accesible sobre `<dialog>`.
+ * Uso: `await dialog.open()` (textos fijos por `input`) o `await dialog.open({ title, message })`.
+ * Devuelve `true` si el usuario confirma.
+ */
 @Component({
   selector: 'app-confirm-dialog',
   template: `
     <dialog #dialog [attr.aria-labelledby]="id + '-title'" (cancel)="finish(false)">
-      <h2 [id]="id + '-title'">{{ title() }}</h2>
-      <p>{{ message() }}</p>
+      <h2 [id]="id + '-title'">{{ shownTitle() }}</h2>
+      <p>{{ shownMessage() }}</p>
       <div class="actions">
         <button type="button" (click)="finish(false)">Cancelar</button>
-        <button type="button" class="danger" (click)="finish(true)">{{ confirmLabel() }}</button>
+        <button type="button" class="danger" (click)="finish(true)">{{ shownConfirmLabel() }}</button>
       </div>
     </dialog>
   `,
@@ -37,15 +47,21 @@ let nextId = 0;
   `,
 })
 export class ConfirmDialog {
-  readonly title = input.required<string>();
-  readonly message = input.required<string>();
+  readonly title = input('');
+  readonly message = input('');
   readonly confirmLabel = input('Confirmar');
 
   protected readonly id = `confirm-dialog-${nextId++}`;
+  readonly #override = signal<ConfirmOptions | null>(null);
+  protected readonly shownTitle = computed(() => this.#override()?.title ?? this.title());
+  protected readonly shownMessage = computed(() => this.#override()?.message ?? this.message());
+  protected readonly shownConfirmLabel = computed(() => this.#override()?.confirmLabel ?? this.confirmLabel());
+
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   #resolve: ((confirmed: boolean) => void) | undefined;
 
-  open(): Promise<boolean> {
+  open(options?: ConfirmOptions): Promise<boolean> {
+    this.#override.set(options ?? null);
     return new Promise((resolve) => {
       this.#resolve = resolve;
       const dialog = this.dialog().nativeElement;

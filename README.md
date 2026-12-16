@@ -37,6 +37,8 @@ E2E_EMAIL=admin@ejemplo.com E2E_PASSWORD='...' npm run e2e
 
 - Usan el Chrome instalado. Para otro navegador: `E2E_CHANNEL=msedge`, o `E2E_CHANNEL=chromium` tras `npx playwright install chromium`.
 - Comparten una cuenta de administrador y «Cerrar todas» cierra **todas** sus sesiones: usa una cuenta de desarrollo y no las ejecutes en paralelo.
+- El backend limita a 10 logins por minuto y por correo y toda la suite usa la misma cuenta: el helper `login` espera la cuenta atrás de la pantalla y reintenta, así que una ejecución completa tarda ~1 minuto.
+- Los usuarios no se pueden borrar: cada ejecución deja usuarios `e2e-*@example.test` en la base de desarrollo (`docker compose down -v` en el backend para empezar de cero).
 - Todavía no corren en la integración continua porque necesitan un backend accesible desde el runner.
 
 ## Contrato de la API

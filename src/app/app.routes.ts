@@ -39,6 +39,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/users/user-create').then((m) => m.UserCreate),
       },
       {
+        path: 'usuarios/:userId',
+        title: 'Detalle de usuario',
+        canActivate: [permissionGuard('users:read')],
+        loadComponent: () => import('./features/users/user-detail').then((m) => m.UserDetail),
+      },
+      {
         path: 'cuenta',
         title: 'Mi cuenta',
         loadComponent: () => import('./features/account/account').then((m) => m.Account),

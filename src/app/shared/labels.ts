@@ -17,3 +17,31 @@ export const platformLabel = (value: string | null): string => (value === null ?
 /** Reglas de contraseña que se muestran al usuario (sección 10). */
 export const PASSWORD_RULES =
   'Entre 12 y 128 caracteres. No puede ser una contraseña común, un solo carácter repetido ni contener la parte de tu correo anterior a la @.';
+
+const ACCESS_STATUS: Readonly<Record<string, string>> = {
+  ACTIVE: 'Activo',
+  SUSPENDED: 'Suspendido',
+  REVOKED: 'Revocado',
+};
+export const accessStatusLabel = (value: string): string => ACCESS_STATUS[value] ?? value;
+
+/** Consecuencia de cambiar el estado de un usuario, para la confirmación (RF-23). */
+export function statusChangeConsequence(status: string): { verb: string; message: string } {
+  switch (status) {
+    case 'LOCKED':
+      return {
+        verb: 'Bloquear',
+        message: 'Se cerrarán todas sus sesiones y no podrá iniciar sesión hasta que lo actives de nuevo.',
+      };
+    case 'DISABLED':
+      return {
+        verb: 'Deshabilitar',
+        message: 'Se cerrarán todas sus sesiones y no podrá iniciar sesión hasta que lo actives de nuevo.',
+      };
+    default:
+      return {
+        verb: 'Activar',
+        message: 'La cuenta podrá iniciar sesión y se levantará cualquier bloqueo temporal por intentos fallidos.',
+      };
+  }
+}

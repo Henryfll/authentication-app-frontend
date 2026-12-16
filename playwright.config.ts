@@ -11,6 +11,8 @@ export default defineConfig({
   // Comparten la misma cuenta (y «Cerrar todas» cierra todas sus sesiones): nunca en paralelo.
   fullyParallel: false,
   workers: 1,
+  // Los logins del administrador pueden esperar al límite de 10 por minuto del backend.
+  timeout: 120_000,
   retries: 0,
   reporter: [['list']],
   use: {

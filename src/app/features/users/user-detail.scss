@@ -1,0 +1,46 @@
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+}
+
+form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 32rem;
+}
+
+form.inline {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.password-row {
+  display: flex;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.panel.wide {
+  max-width: 64rem;
+}
+
+.code {
+  margin-left: 0.25rem;
+  color: #475467;
+  font-size: 0.8125rem;
+}

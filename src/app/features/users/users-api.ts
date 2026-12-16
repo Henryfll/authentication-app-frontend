@@ -34,6 +34,18 @@ export class UsersApi {
     return request(this.#http.get<UserPage>(this.#url(), { params }));
   }
 
+  get(userId: string): Promise<User> {
+    return request(this.#http.get<User>(this.#url(`/${encodeURIComponent(userId)}`)));
+  }
+
+  changeStatus(userId: string, status: UserStatus): Promise<User> {
+    return request(this.#http.patch<User>(this.#url(`/${encodeURIComponent(userId)}/status`), { status }));
+  }
+
+  resetPassword(userId: string, newPassword: string): Promise<void> {
+    return request(this.#http.put<void>(this.#url(`/${encodeURIComponent(userId)}/password`), { newPassword }));
+  }
+
   create(body: CreateUserBody): Promise<User> {
     return request(this.#http.post<User>(this.#url(), body));
   }
