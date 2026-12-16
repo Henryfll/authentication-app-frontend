@@ -16,15 +16,25 @@ export const routes: Routes = [
   },
   {
     path: '',
-    canActivate: [authGuard],
+    // Toda la consola exige sesión y algún permiso de administración (AUTZ-04).
+    canActivate: [authGuard, adminGuard],
     loadComponent: () => import('./features/shell/shell').then((m) => m.Shell),
     children: [
       {
         path: '',
         pathMatch: 'full',
         title: 'Inicio',
-        canActivate: [adminGuard],
         loadComponent: () => import('./features/shell/home').then((m) => m.Home),
+      },
+      {
+        path: 'cuenta',
+        title: 'Mi cuenta',
+        loadComponent: () => import('./features/account/account').then((m) => m.Account),
+      },
+      {
+        path: 'cuenta/sesiones',
+        title: 'Mis sesiones',
+        loadComponent: () => import('./features/account/sessions').then((m) => m.Sessions),
       },
     ],
   },

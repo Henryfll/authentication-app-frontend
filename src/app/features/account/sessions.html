@@ -1,0 +1,70 @@
+<h1>Mis sesiones</h1>
+<p class="hint">Dispositivos desde los que has iniciado sesión.</p>
+
+<div class="toolbar">
+  <button type="button" (click)="load()" [disabled]="loading()">Actualizar</button>
+  <button type="button" class="danger" (click)="closeAll()">Cerrar todas las sesiones</button>
+</div>
+
+<p class="form-error" role="alert">{{ actionError() }}</p>
+
+@if (loading() && sessions().length === 0) {
+  <p role="status">Cargando…</p>
+} @else if (error(); as message) {
+  <p role="alert">{{ message }}</p>
+  <button type="button" (click)="load()">Reintentar</button>
+} @else if (sessions().length === 0) {
+  <p>No hay sesiones activas.</p>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <caption class="visually-hidden">
+        Sesiones activas
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Aplicación</th>
+          <th scope="col">Plataforma</th>
+          <th scope="col">Dispositivo</th>
+          <th scope="col">IP</th>
+          <th scope="col">Navegador</th>
+          <th scope="col">Creada</th>
+          <th scope="col">Último uso</th>
+          <th scope="col"><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (session of sessions(); track session.id) {
+          <tr>
+            <td>{{ session.application ?? '—' }}</td>
+            <td>{{ platformLabel(session.platform) }}</td>
+            <td>
+              {{ session.deviceName ?? '—' }}
+              @if (session.current) {
+                <span class="badge">Esta sesión</span>
+              }
+            </td>
+            <td>{{ session.ipAddress ?? '—' }}</td>
+            <td class="ua">{{ session.userAgent ?? '—' }}</td>
+            <td>{{ session.createdAt | date: 'medium' }}</td>
+            <td>{{ session.lastUsedAt | date: 'medium' }}</td>
+            <td>
+              @if (!session.current) {
+                <button type="button" (click)="revoke(session)" [disabled]="busyId() === session.id">
+                  Cerrar
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+<app-confirm-dialog
+  #confirmAll
+  title="Cerrar todas las sesiones"
+  message="Se cerrarán todas tus sesiones, incluida esta, y tendrás que iniciar sesión de nuevo."
+  confirmLabel="Cerrar todas"
+/>

@@ -1,13 +1,18 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
     <header class="bar">
       <strong>Consola de administración</strong>
+      <nav aria-label="Principal">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
+        <a routerLink="/cuenta" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Mi cuenta</a>
+        <a routerLink="/cuenta/sesiones" routerLinkActive="active">Mis sesiones</a>
+      </nav>
       <span class="spacer"></span>
       <span>{{ auth.claims()?.email }}</span>
       <button type="button" (click)="logout()">Cerrar sesión</button>
@@ -24,6 +29,19 @@ import { AuthService } from '../../core/auth/auth.service';
       padding: 0.75rem 1.5rem;
       background: #fff;
       border-bottom: 1px solid #d0d5dd;
+    }
+    nav {
+      display: flex;
+      gap: 1rem;
+      margin-left: 1rem;
+    }
+    nav a {
+      color: #1849a9;
+      text-decoration: none;
+    }
+    nav a.active {
+      font-weight: 700;
+      text-decoration: underline;
     }
     .spacer {
       flex: 1;

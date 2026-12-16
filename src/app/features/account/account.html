@@ -1,0 +1,98 @@
+<h1>Mi cuenta</h1>
+
+<section class="panel" aria-labelledby="datos-title">
+  <h2 id="datos-title">Datos</h2>
+  @if (loading()) {
+    <p role="status">Cargando…</p>
+  } @else if (loadError(); as message) {
+    <p role="alert">{{ message }}</p>
+    <button type="button" (click)="load()">Reintentar</button>
+  } @else if (me(); as me) {
+    <dl>
+      <dt>Correo electrónico</dt>
+      <dd>{{ me.email }}</dd>
+      <dt>Nombre</dt>
+      <dd>{{ fullName() }}</dd>
+      <dt>Estado</dt>
+      <dd>{{ statusLabel(me.status) }}</dd>
+      <dt>Alta</dt>
+      <dd>{{ me.createdAt | date: 'medium' }}</dd>
+    </dl>
+  }
+</section>
+
+<section class="panel" aria-labelledby="password-title">
+  <h2 id="password-title">Cambiar contraseña</h2>
+  <p class="hint">Al cambiarla se cerrarán tus demás sesiones; esta se mantiene.</p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label for="currentPassword">Contraseña actual</label>
+      <input
+        id="currentPassword"
+        type="password"
+        formControlName="currentPassword"
+        autocomplete="current-password"
+        aria-describedby="currentPassword-error"
+        [attr.aria-invalid]="showError('currentPassword') || !!serverErrors()['currentPassword']"
+      />
+      <p id="currentPassword-error" class="field-error" aria-live="polite">
+        @if (serverErrors()['currentPassword']; as message) {
+          {{ message }}
+        } @else if (showError('currentPassword')) {
+          Introduce tu contraseña actual.
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="newPassword">Nueva contraseña</label>
+      <input
+        id="newPassword"
+        type="password"
+        formControlName="newPassword"
+        autocomplete="new-password"
+        aria-describedby="newPassword-hint newPassword-error"
+        [attr.aria-invalid]="showError('newPassword') || !!serverErrors()['newPassword']"
+      />
+      <p id="newPassword-hint" class="hint">{{ rules }}</p>
+      <p id="newPassword-error" class="field-error" aria-live="polite">
+        @if (serverErrors()['newPassword']; as message) {
+          {{ message }}
+        } @else if (showError('newPassword')) {
+          La nueva contraseña debe tener entre 12 y 128 caracteres.
+        } @else if (form.touched && form.hasError('same')) {
+          La nueva contraseña debe ser distinta de la actual.
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="confirmPassword">Confirmar nueva contraseña</label>
+      <input
+        id="confirmPassword"
+        type="password"
+        formControlName="confirmPassword"
+        autocomplete="new-password"
+        aria-describedby="confirmPassword-error"
+        [attr.aria-invalid]="showError('confirmPassword') || (form.touched && form.hasError('mismatch'))"
+      />
+      <p id="confirmPassword-error" class="field-error" aria-live="polite">
+        @if (form.controls.confirmPassword.touched && form.hasError('mismatch')) {
+          Las contraseñas no coinciden.
+        }
+      </p>
+    </div>
+
+    <p class="form-error" role="alert">{{ formError() }}</p>
+    <p class="success" role="status">
+      @if (saved()) {
+        Contraseña cambiada. Se han cerrado tus demás sesiones.
+      }
+    </p>
+
+    <button type="submit" class="primary" [disabled]="submitting()">
+      {{ submitting() ? 'Guardando…' : 'Cambiar contraseña' }}
+    </button>
+  </form>
+</section>
