@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main, developer]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tipos de la API al día (OA-03)
+        run: npm run api:check
+      - name: Pruebas
+        run: npm test -- --watch=false
+      - name: Compilación
+        run: npm run build
+      - name: Auditoría de dependencias de producción (SEC-04)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Auditoría de dependencias de desarrollo (informativa)
+        run: npm audit --audit-level=high
+        continue-on-error: true
