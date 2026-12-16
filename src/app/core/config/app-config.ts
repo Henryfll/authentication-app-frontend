@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 
 /** Configuración en tiempo de ejecución (sección 4.2). Todo lo que contiene es público. */
 export interface AppConfig {
-  /** Origen de la API (por ejemplo `http://localhost:8080`) o ruta relativa (`/api`), sin barra final. */
+  /** Origen de la API (por ejemplo `http://localhost:8080`) o prefijo relativo (`/auth`), sin barra final. Se le añade la ruta `/api/v1/...`; puede ser vacío si la API cuelga del mismo origen. */
   readonly apiBaseUrl: string;
   /** `client_id` público del cliente web registrado; se envía en `X-Client-Id`. */
   readonly clientId: string;

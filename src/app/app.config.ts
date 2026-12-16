@@ -1,4 +1,5 @@
 import { registerLocaleData } from '@angular/common';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeEs from '@angular/common/locales/es';
 import {
   ApplicationConfig,
@@ -10,6 +11,8 @@ import {
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
+import { authInterceptor } from './core/auth/auth.interceptor';
+import { AuthService } from './core/auth/auth.service';
 import { AppConfigService } from './core/config/app-config';
 
 // D7: la aplicación funciona solo en español.
@@ -19,8 +22,13 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    provideHttpClient(withInterceptors([authInterceptor])),
     { provide: LOCALE_ID, useValue: 'es' },
-    // La aplicación no arranca hasta tener config.json (sección 4.2).
-    provideAppInitializer(() => inject(AppConfigService).load()),
+    // La aplicación no arranca hasta tener config.json (sección 4.2) y haber intentado restaurar
+    // la sesión (AUTH-04), para que el login no parpadee. Ambos pasos van en orden: restore necesita la config.
+    provideAppInitializer(async () => {
+      await inject(AppConfigService).load();
+      await inject(AuthService).restore();
+    }),
   ],
 };
