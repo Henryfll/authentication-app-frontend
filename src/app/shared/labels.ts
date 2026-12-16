@@ -45,3 +45,8 @@ export function statusChangeConsequence(status: string): { verb: string; message
       };
   }
 }
+
+export const appStatusLabel = (value: string): string => (value === 'ACTIVE' ? 'Activa' : value === 'INACTIVE' ? 'Inactiva' : value);
+export const clientStatusLabel = (value: string): string => (value === 'ACTIVE' ? 'Activo' : value === 'INACTIVE' ? 'Inactivo' : value);
+export const deliveryLabel = (value: string): string =>
+  value === 'COOKIE' ? 'Cookie (mismo sitio)' : value === 'BODY' ? 'Cuerpo (cualquier dominio)' : value;

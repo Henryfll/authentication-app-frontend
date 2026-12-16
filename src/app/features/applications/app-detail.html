@@ -1,0 +1,188 @@
+<p><a routerLink="/aplicaciones">← Aplicaciones</a></p>
+
+@if (loading()) {
+  <p role="status">Cargando…</p>
+} @else if (loadMessage(); as message) {
+  <h1>{{ loadError()?.status === 404 ? 'Aplicación no encontrada' : 'No se pudo cargar la aplicación' }}</h1>
+  <p role="alert">{{ message }}</p>
+  @if (loadError()?.status !== 404) {
+    <button type="button" (click)="load()">Reintentar</button>
+  }
+} @else if (app(); as app) {
+  <h1>
+    {{ app.name }}
+    @if (isPlatform()) {
+      <span class="badge">Plataforma</span>
+    }
+  </h1>
+  @if (isPlatform()) {
+    <p class="notice">
+      Es la aplicación de la propia plataforma: sus accesos deciden quién entra a esta consola, así que no se puede
+      desactivar desde aquí.
+    </p>
+  }
+
+  <section class="panel" aria-labelledby="datos-title">
+    <h2 id="datos-title">Datos</h2>
+    <dl>
+      <dt>Código</dt>
+      <dd><code>{{ app.code }}</code> <span class="hint">(no se puede cambiar)</span></dd>
+      <dt>Alta</dt>
+      <dd>{{ app.createdAt | date: 'medium' }}</dd>
+      <dt>Última modificación</dt>
+      <dd>{{ app.updatedAt | date: 'medium' }}</dd>
+    </dl>
+
+    @if (canWrite) {
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="field">
+          <label for="name">Nombre</label>
+          <input id="name" formControlName="name" [attr.aria-invalid]="showError('name')" />
+          <p class="field-error" aria-live="polite">
+            @if (showError('name')) {
+              El nombre es obligatorio (máximo 100 caracteres).
+            }
+          </p>
+        </div>
+
+        <div class="field">
+          <label for="description">Descripción</label>
+          <textarea id="description" formControlName="description" rows="3" aria-describedby="description-error"></textarea>
+          <p id="description-error" class="field-error" aria-live="polite">
+            @if (form.hasError('descriptionCleared')) {
+              Una descripción guardada no se puede dejar vacía (el servidor no permite vaciar valores).
+            } @else if (showError('description')) {
+              Máximo 1000 caracteres.
+            }
+          </p>
+        </div>
+
+        <div class="field">
+          <label for="status">Estado</label>
+          <select id="status" formControlName="status" aria-describedby="status-hint">
+            <option value="ACTIVE">Activa</option>
+            <option value="INACTIVE" [disabled]="isPlatform()">Inactiva</option>
+          </select>
+          <p id="status-hint" class="hint">Desactivarla impide iniciar sesión en todos sus clientes.</p>
+        </div>
+
+        <fieldset>
+          <legend>Auto-registro</legend>
+          <p class="hint">Hoy ningún endpoint del backend lo utiliza, pero se puede dejar configurado.</p>
+          <label class="check">
+            <input type="checkbox" formControlName="selfRegistration" />
+            Permitir el auto-registro de usuarios
+          </label>
+          <div class="field">
+            <label for="defaultRoleId">Rol por defecto</label>
+            <select id="defaultRoleId" formControlName="defaultRoleId" aria-describedby="role-error">
+              <option value="">Sin rol por defecto</option>
+              @for (role of roles(); track role.id) {
+                <option [value]="role.id">{{ role.name }} ({{ role.code }})</option>
+              }
+            </select>
+            <p id="role-error" class="field-error" aria-live="polite">
+              @if (form.hasError('roleRequired')) {
+                Para activar el auto-registro hay que elegir un rol por defecto de esta aplicación.
+              } @else if (rolesError(); as message) {
+                No se pudieron cargar los roles: {{ message }}
+              }
+            </p>
+          </div>
+        </fieldset>
+
+        <p [class]="saveMessage()?.kind === 'error' ? 'form-error' : 'success'" role="status">
+          {{ saveMessage()?.text }}
+        </p>
+        <div>
+          <button type="submit" class="primary" [disabled]="saving()">
+            {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <dl>
+        <dt>Descripción</dt>
+        <dd>{{ app.description || '—' }}</dd>
+        <dt>Estado</dt>
+        <dd>{{ statusLabel(app.status) }}</dd>
+      </dl>
+    }
+  </section>
+
+  <section class="panel wide" aria-labelledby="clients-title">
+    <div class="heading">
+      <h2 id="clients-title">Clientes</h2>
+      @if (canWrite) {
+        <a class="button primary" [routerLink]="['/aplicaciones', app.id, 'clientes', 'nuevo']">Nuevo cliente</a>
+      }
+    </div>
+    <p [class]="clientMessage()?.kind === 'error' ? 'form-error' : 'success'" role="status">
+      {{ clientMessage()?.text }}
+    </p>
+
+    @if (clientsError(); as message) {
+      <p role="alert">{{ message }}</p>
+      <button type="button" (click)="loadClients()">Reintentar</button>
+    } @else if (clients(); as items) {
+      @if (items.length === 0) {
+        <p>Esta aplicación no tiene clientes.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">
+              Clientes de la aplicación
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Plataforma</th>
+                <th scope="col">Entrega del refresh</th>
+                <th scope="col">Orígenes permitidos</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="visually-hidden">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (client of items; track client.id) {
+                <tr>
+                  <td>
+                    {{ client.name }}
+                    <span class="code">{{ client.clientId }}</span>
+                  </td>
+                  <td>{{ platformLabel(client.platform) }}</td>
+                  <td>{{ deliveryLabel(client.refreshDelivery) }}</td>
+                  <td class="origins">
+                    @for (origin of client.allowedOrigins; track origin) {
+                      <div>{{ origin }}</div>
+                    } @empty {
+                      —
+                    }
+                  </td>
+                  <td>
+                    <span class="badge" [class.off]="client.status === 'INACTIVE'">
+                      {{ clientStatusLabel(client.status) }}
+                    </span>
+                  </td>
+                  <td class="actions">
+                    @if (canWrite) {
+                      <a class="button" [routerLink]="['/aplicaciones', app.id, 'clientes', client.id]">Editar</a>
+                      @if (client.platform === 'SERVICE') {
+                        <button type="button" (click)="rotateSecret(client)">Rotar secreto</button>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <p role="status">Cargando…</p>
+    }
+  </section>
+}
+
+<app-confirm-dialog #confirm />
+<app-secret-dialog #secret />

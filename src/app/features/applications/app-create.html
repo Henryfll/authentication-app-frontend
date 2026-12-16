@@ -1,0 +1,64 @@
+<h1>Crear aplicación</h1>
+
+<form class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="field">
+    <label for="code">Código</label>
+    <input
+      id="code"
+      formControlName="code"
+      autocomplete="off"
+      autocapitalize="none"
+      spellcheck="false"
+      aria-describedby="code-hint code-error"
+      [attr.aria-invalid]="invalid('code')"
+    />
+    <p id="code-hint" class="hint">
+      3 a 50 caracteres: minúsculas, dígitos y guiones. Empieza por una letra y no termina en guion.
+    </p>
+    <p class="notice">
+      El código <strong>no se podrá cambiar después</strong>: es el valor <code>aud</code> de los tokens de esta
+      aplicación.
+    </p>
+    <p id="code-error" class="field-error" aria-live="polite">
+      @if (serverErrors()['code']; as message) {
+        {{ message }}
+      } @else if (invalid('code')) {
+        El código no cumple las reglas.
+      }
+    </p>
+  </div>
+
+  <div class="field">
+    <label for="name">Nombre</label>
+    <input id="name" formControlName="name" autocomplete="off" [attr.aria-invalid]="invalid('name')" />
+    <p class="field-error" aria-live="polite">
+      @if (invalid('name')) {
+        El nombre es obligatorio (máximo 100 caracteres).
+      }
+    </p>
+  </div>
+
+  <div class="field">
+    <label for="description">Descripción (opcional)</label>
+    <textarea
+      id="description"
+      formControlName="description"
+      rows="3"
+      [attr.aria-invalid]="invalid('description')"
+    ></textarea>
+    <p class="field-error" aria-live="polite">
+      @if (invalid('description')) {
+        Máximo 1000 caracteres.
+      }
+    </p>
+  </div>
+
+  <p class="form-error" role="alert">{{ formError() }}</p>
+
+  <div class="actions">
+    <button type="submit" class="primary" [disabled]="submitting()">
+      {{ submitting() ? 'Creando…' : 'Crear aplicación' }}
+    </button>
+    <a class="button" routerLink="/aplicaciones">Cancelar</a>
+  </div>
+</form>

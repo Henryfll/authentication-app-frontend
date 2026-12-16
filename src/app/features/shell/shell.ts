@@ -10,6 +10,9 @@ import { AuthService } from '../../core/auth/auth.service';
       <strong>Consola de administración</strong>
       <nav aria-label="Principal">
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
+        @if (auth.hasPermission('applications:read')) {
+          <a routerLink="/aplicaciones" routerLinkActive="active">Aplicaciones</a>
+        }
         @if (auth.hasPermission('users:read')) {
           <a routerLink="/usuarios" routerLinkActive="active">Usuarios</a>
         }

@@ -45,6 +45,36 @@ export const routes: Routes = [
         loadComponent: () => import('./features/users/user-detail').then((m) => m.UserDetail),
       },
       {
+        path: 'aplicaciones',
+        title: 'Aplicaciones',
+        canActivate: [permissionGuard('applications:read')],
+        loadComponent: () => import('./features/applications/app-list').then((m) => m.AppList),
+      },
+      {
+        path: 'aplicaciones/nueva',
+        title: 'Crear aplicación',
+        canActivate: [permissionGuard('applications:write')],
+        loadComponent: () => import('./features/applications/app-create').then((m) => m.AppCreate),
+      },
+      {
+        path: 'aplicaciones/:appId',
+        title: 'Detalle de aplicación',
+        canActivate: [permissionGuard('applications:read')],
+        loadComponent: () => import('./features/applications/app-detail').then((m) => m.AppDetail),
+      },
+      {
+        path: 'aplicaciones/:appId/clientes/nuevo',
+        title: 'Nuevo cliente',
+        canActivate: [permissionGuard('applications:write')],
+        loadComponent: () => import('./features/applications/client-form').then((m) => m.ClientForm),
+      },
+      {
+        path: 'aplicaciones/:appId/clientes/:clientId',
+        title: 'Editar cliente',
+        canActivate: [permissionGuard('applications:write')],
+        loadComponent: () => import('./features/applications/client-form').then((m) => m.ClientForm),
+      },
+      {
         path: 'cuenta',
         title: 'Mi cuenta',
         loadComponent: () => import('./features/account/account').then((m) => m.Account),

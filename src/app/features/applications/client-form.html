@@ -1,0 +1,177 @@
+<p><a [routerLink]="['/aplicaciones', appId()]">← {{ app()?.name ?? 'Aplicación' }}</a></p>
+
+@if (loading()) {
+  <p role="status">Cargando…</p>
+} @else if (loadMessage(); as message) {
+  <h1>{{ loadError()?.status === 404 ? 'No encontrado' : 'No se pudo cargar' }}</h1>
+  <p role="alert">{{ message }}</p>
+  @if (loadError()?.status !== 404) {
+    <button type="button" (click)="load()">Reintentar</button>
+  }
+} @else {
+  <h1>{{ editing() ? 'Editar cliente' : 'Nuevo cliente' }}</h1>
+
+  <form class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label for="name">Nombre</label>
+      <input id="name" formControlName="name" autocomplete="off" [attr.aria-invalid]="invalid('name')" />
+      <p class="field-error" aria-live="polite">
+        @if (invalid('name')) {
+          El nombre es obligatorio (máximo 100 caracteres).
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="platform">Plataforma</label>
+      <select id="platform" formControlName="platform" aria-describedby="platform-hint">
+        <option value="WEB">Web</option>
+        <option value="MOBILE">Móvil</option>
+        <option value="SERVICE">Servicio</option>
+      </select>
+      <p id="platform-hint" class="hint">
+        {{ editing() ? 'La plataforma no se puede cambiar.' : 'No se podrá cambiar después. Solo «Servicio» es confidencial y tiene secreto.' }}
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="clientId">Identificador (client_id)</label>
+      <input
+        id="clientId"
+        formControlName="clientId"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        aria-describedby="clientId-hint clientId-error"
+        [attr.aria-invalid]="invalid('clientId')"
+      />
+      <p id="clientId-hint" class="hint">
+        {{ editing() ? 'No se puede cambiar.' : 'Opcional: 3 a 100 caracteres (minúsculas, dígitos y guiones). Si se deja vacío se genera como «aplicación-plataforma».' }}
+      </p>
+      <p id="clientId-error" class="field-error" aria-live="polite">
+        @if (serverErrors()['clientId']; as message) {
+          {{ message }}
+        } @else if (invalid('clientId')) {
+          Solo minúsculas, dígitos y guiones (3 a 100 caracteres).
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="refreshDelivery">Entrega del refresh token</label>
+      <select id="refreshDelivery" formControlName="refreshDelivery" aria-describedby="delivery-hint">
+        <option value="COOKIE">Cookie (solo mismo sitio)</option>
+        <option value="BODY">Cuerpo de la respuesta (cualquier dominio)</option>
+      </select>
+      <p id="delivery-hint" class="hint">
+        Con cookie, la aplicación y la API deben estar en el mismo sitio. Con cuerpo, el cliente guarda el token y puede
+        estar en cualquier dominio.
+      </p>
+    </div>
+
+    @if (platform() === 'WEB') {
+      <div class="field">
+        <label for="allowedOrigins">Orígenes permitidos</label>
+        <textarea
+          id="allowedOrigins"
+          formControlName="allowedOrigins"
+          rows="4"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-describedby="origins-hint origins-error"
+          [attr.aria-invalid]="invalid('allowedOrigins')"
+        ></textarea>
+        <p id="origins-hint" class="hint">
+          Uno por línea, con el formato <code>https://host[:puerto]</code>, sin ruta. Máximo {{ maxOrigins }}. Los
+          cambios pueden tardar hasta 30 s en aplicarse.
+        </p>
+        <p id="origins-error" class="field-error" aria-live="polite">
+          @if (serverErrors()['allowedOrigins']; as message) {
+            {{ message }}
+          } @else if (form.controls.allowedOrigins.errors?.['maxOrigins']) {
+            Máximo {{ maxOrigins }} orígenes.
+          } @else if (invalidOrigins().length > 0 && form.controls.allowedOrigins.touched) {
+            Origen no válido: {{ invalidOrigins().join(', ') }}
+          }
+        </p>
+      </div>
+    }
+
+    <div class="field">
+      <label for="accessTtl">Duración del access token (segundos)</label>
+      <input
+        id="accessTtl"
+        type="number"
+        formControlName="accessTokenTtlSeconds"
+        [attr.min]="accessTtl.min"
+        [attr.max]="accessTtl.max"
+        [placeholder]="'' + accessTtl.default"
+        aria-describedby="access-hint access-error"
+        [attr.aria-invalid]="invalid('accessTokenTtlSeconds')"
+      />
+      <p id="access-hint" class="hint">
+        De {{ accessTtl.min }} a {{ accessTtl.max }} s. Por defecto {{ accessTtl.default }} s ({{ formatDuration(accessTtl.default) }}).
+        @if (accessValue(); as value) {
+          Equivale a {{ formatDuration(value) }}.
+        }
+      </p>
+      <p id="access-error" class="field-error" aria-live="polite">
+        @if (serverErrors()['accessTokenTtlSeconds']; as message) {
+          {{ message }}
+        } @else if (invalid('accessTokenTtlSeconds')) {
+          Debe ser un número entero entre {{ accessTtl.min }} y {{ accessTtl.max }}.
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="refreshTtl">Duración del refresh token (segundos)</label>
+      <input
+        id="refreshTtl"
+        type="number"
+        formControlName="refreshTokenTtlSeconds"
+        [attr.min]="refreshTtl.min"
+        [attr.max]="refreshTtl.max"
+        [placeholder]="'' + defaultRefreshTtl()"
+        aria-describedby="refresh-hint refresh-error"
+        [attr.aria-invalid]="invalid('refreshTokenTtlSeconds')"
+      />
+      <p id="refresh-hint" class="hint">
+        De {{ refreshTtl.min }} a {{ refreshTtl.max }} s (1 h a 90 días). Por defecto
+        {{ formatDuration(defaultRefreshTtl()) }}.
+        @if (refreshValue(); as value) {
+          Equivale a {{ formatDuration(value) }}.
+        }
+      </p>
+      <p id="refresh-error" class="field-error" aria-live="polite">
+        @if (serverErrors()['refreshTokenTtlSeconds']; as message) {
+          {{ message }}
+        } @else if (invalid('refreshTokenTtlSeconds')) {
+          Debe ser un número entero entre {{ refreshTtl.min }} y {{ refreshTtl.max }}.
+        }
+      </p>
+    </div>
+
+    @if (editing()) {
+      <div class="field">
+        <label for="status">Estado</label>
+        <select id="status" formControlName="status">
+          <option value="ACTIVE">Activo</option>
+          <option value="INACTIVE">Inactivo</option>
+        </select>
+      </div>
+    }
+
+    <p class="form-error" role="alert">{{ formError() }}</p>
+
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="submitting()">
+        {{ submitting() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Crear cliente' }}
+      </button>
+      <a class="button" [routerLink]="['/aplicaciones', appId()]">Cancelar</a>
+    </div>
+  </form>
+}
+
+<app-confirm-dialog #confirm />
+<app-secret-dialog #secret />

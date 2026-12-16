@@ -1,0 +1,58 @@
+<h1>Aplicaciones</h1>
+
+<div class="toolbar">
+  <span class="spacer"></span>
+  @if (canCreate) {
+    <a class="button primary" routerLink="/aplicaciones/nueva">Crear aplicación</a>
+  }
+</div>
+
+@if (error(); as message) {
+  <p role="alert">{{ message }}</p>
+  <button type="button" (click)="reload()">Reintentar</button>
+} @else if (loading() && !apps()) {
+  <p role="status">Cargando…</p>
+} @else if (apps(); as result) {
+  @if (result.content.length === 0) {
+    <p>No hay aplicaciones.</p>
+  } @else {
+    <div class="table-wrap" [attr.aria-busy]="loading()">
+      <table>
+        <caption class="visually-hidden">
+          Aplicaciones
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Alta</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (app of result.content; track app.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/aplicaciones', app.id]">{{ app.code }}</a>
+                @if (isPlatform(app)) {
+                  <span class="badge">Plataforma</span>
+                }
+              </td>
+              <td>{{ app.name }}</td>
+              <td>
+                <span class="badge" [class.off]="app.status === 'INACTIVE'">{{ statusLabel(app.status) }}</span>
+              </td>
+              <td>{{ app.createdAt | date: 'medium' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager
+      [page]="result.page"
+      [totalPages]="result.totalPages"
+      [totalElements]="result.totalElements"
+      (pageChange)="goTo($event)"
+    />
+  }
+}
