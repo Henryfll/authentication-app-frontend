@@ -1,0 +1,74 @@
+<h1>Usuarios</h1>
+
+@if (created(); as email) {
+  <p class="success" role="status">Usuario {{ email }} creado.</p>
+}
+
+<form class="toolbar" [formGroup]="form" (ngSubmit)="search()" role="search">
+  <div class="field">
+    <label for="filter-email">Correo contiene</label>
+    <input id="filter-email" type="search" formControlName="email" autocomplete="off" />
+  </div>
+  <div class="field">
+    <label for="filter-status">Estado</label>
+    <select id="filter-status" formControlName="status">
+      <option value="">Todos</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ statusLabel(status) }}</option>
+      }
+    </select>
+  </div>
+  <button type="submit" class="primary">Buscar</button>
+  <button type="button" (click)="clear()">Limpiar</button>
+  <span class="spacer"></span>
+  @if (canCreate) {
+    <a class="button primary" routerLink="/usuarios/nuevo">Crear usuario</a>
+  }
+</form>
+
+@if (error(); as message) {
+  <p role="alert">{{ message }}</p>
+  <button type="button" (click)="reload()">Reintentar</button>
+} @else if (loading() && !users()) {
+  <p role="status">Cargando…</p>
+} @else if (users(); as page) {
+  @if (page.content.length === 0) {
+    <p>No hay usuarios que coincidan con la búsqueda.</p>
+  } @else {
+    <div class="table-wrap" [attr.aria-busy]="loading()">
+      <table>
+        <caption class="visually-hidden">
+          Usuarios
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Correo</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Alta</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of page.content; track user.id) {
+            <tr>
+              <td>{{ user.email }}</td>
+              <td>{{ fullName(user) }}</td>
+              <td>
+                <span class="badge" [class.warn]="user.status === 'LOCKED'" [class.off]="user.status === 'DISABLED'">
+                  {{ statusLabel(user.status) }}
+                </span>
+              </td>
+              <td>{{ user.createdAt | date: 'medium' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager
+      [page]="page.page"
+      [totalPages]="page.totalPages"
+      [totalElements]="page.totalElements"
+      (pageChange)="goTo($event)"
+    />
+  }
+}

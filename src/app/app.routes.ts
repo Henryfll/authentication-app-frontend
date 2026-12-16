@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
+import { adminGuard, authGuard, guestGuard, permissionGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   {
@@ -25,6 +25,18 @@ export const routes: Routes = [
         pathMatch: 'full',
         title: 'Inicio',
         loadComponent: () => import('./features/shell/home').then((m) => m.Home),
+      },
+      {
+        path: 'usuarios',
+        title: 'Usuarios',
+        canActivate: [permissionGuard('users:read')],
+        loadComponent: () => import('./features/users/user-list').then((m) => m.UserList),
+      },
+      {
+        path: 'usuarios/nuevo',
+        title: 'Crear usuario',
+        canActivate: [permissionGuard('users:write')],
+        loadComponent: () => import('./features/users/user-create').then((m) => m.UserCreate),
       },
       {
         path: 'cuenta',

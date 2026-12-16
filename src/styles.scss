@@ -76,3 +76,122 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Formularios */
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+label {
+  font-weight: 600;
+}
+
+input,
+select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #667085;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+
+  &[aria-invalid='true'] {
+    border-color: #b42318;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: #475467;
+  font-size: 0.875rem;
+}
+
+.field-error,
+.form-error {
+  margin: 0;
+  min-height: 1.25rem;
+  color: #b42318;
+  font-size: 0.875rem;
+}
+
+.success {
+  margin: 0;
+  min-height: 1.25rem;
+  color: #067647;
+}
+
+.notice {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  background: #fef0c7;
+  border-radius: 0.375rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  margin: 1rem 0 0.5rem;
+}
+
+/* Tablas */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+
+  th,
+  td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #d0d5dd;
+    text-align: left;
+    vertical-align: top;
+  }
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: #d1e9ff;
+  color: #194185;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &.warn {
+    background: #fef0c7;
+    color: #93370d;
+  }
+
+  &.off {
+    background: #eaecf0;
+    color: #344054;
+  }
+}
+
+a.button {
+  display: inline-block;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #667085;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: #101828;
+  text-decoration: none;
+
+  &.primary {
+    border-color: #1849a9;
+    background: #1849a9;
+    color: #fff;
+  }
+}
+
+.spacer {
+  flex: 1;
+}

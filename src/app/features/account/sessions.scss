@@ -1,51 +1,5 @@
-.toolbar {
-  display: flex;
-  gap: 0.5rem;
-  margin: 1rem 0 0.5rem;
-}
-
-.hint {
-  margin: 0;
-  color: #475467;
-}
-
-.form-error {
-  margin: 0;
-  min-height: 1.25rem;
-  color: #b42318;
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-}
-
-th,
-td {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid #d0d5dd;
-  text-align: left;
-  vertical-align: top;
-}
-
 .ua {
   max-width: 18rem;
   overflow-wrap: anywhere;
   font-size: 0.8125rem;
-}
-
-.badge {
-  display: inline-block;
-  margin-left: 0.25rem;
-  padding: 0 0.5rem;
-  border-radius: 999px;
-  background: #d1e9ff;
-  color: #194185;
-  font-size: 0.75rem;
-  font-weight: 600;
 }
