@@ -75,12 +75,12 @@ Ver la lista completa de limitaciones en la [sección 12](#12-limitaciones-del-b
 
 ## 2. Decisiones pendientes
 
-**Decididas:** D1, D2 (se resuelve fuera de este documento), D3, D5, D6 y D8. **Pendientes: D4 y D7.** Las recomendaciones son propuestas, no decisiones tomadas.
+**Decididas:** D1, D2 (Angular), D3, D5, D6 y D8. **Pendientes: D4 y D7.** Las recomendaciones son propuestas, no decisiones tomadas.
 
 | # | Decisión | Opciones | Recomendación | Por qué importa |
 |---|---|---|---|---|
 | D1 | **Alcance** | Solo consola · consola + portal · + móvil | ✔ **Decidido: solo la consola de administración web** | Los usuarios finales no acceden a este frontend |
-| D2 | **Framework** | — | ✔ **Fuera de este documento:** se decide en otro proyecto (criterios debajo) | Los requisitos de este documento no dependen del framework |
+| D2 | **Framework** | — | ✔ **Decidido: Angular** (TypeScript estricto). Ver «Implicaciones de Angular» debajo | Los requisitos de este documento no dependen del framework, pero fijan cómo se implementan |
 | D3 | **Stack móvil** | — | **No aplica** (D1) | — |
 | D4 | **Topología de despliegue** | Mismo origen (proxy con `/api`) · Mismo sitio (`app.dominio.com` + `auth.dominio.com`) | **Mismo sitio con `refreshDelivery=COOKIE`; para dominios distintos, `refreshDelivery=BODY`** | Con `COOKIE` (`SameSite=Strict`), si el frontend y la API están en **sitios distintos** el navegador **no enviará la cookie** y el login no se podrá renovar. Un cliente registrado con `refreshDelivery=BODY` recibe el refresh token en el cuerpo y funciona desde **cualquier dominio** (ver AUTH-03) |
 | D5 | **Aplicación `portal`** | — | **No aplica** (D1): la consola usa solo `auth-admin-web` | — |
@@ -90,7 +90,7 @@ Ver la lista completa de limitaciones en la [sección 12](#12-limitaciones-del-b
 
 ### Criterios que debe cumplir el framework
 
-El framework se elige en otro proyecto. Lo que el backend exige al frontend no depende de él; el que se elija debe permitir:
+El framework es **Angular**. Lo que el backend exige al frontend no depende de él; el que se use debe permitir:
 
 - Un **cliente HTTP con interceptores**, para adjuntar el token, reintentar tras un `401` y serializar los refresh (AUTH-05, AUTH-06).
 - **Guardas de ruta** según los permisos (AUTZ-02).
@@ -98,6 +98,21 @@ El framework se elige en otro proyecto. Lo que el backend exige al frontend no d
 - Un **cliente tipado generado** desde el contrato OpenAPI 3.1 (OA-01). Hay generadores para la mayoría de frameworks y lenguajes, pero **solo se ha probado `openapi-typescript`** (sección 3.4): si el framework elegido usa otro, conviene probar su generador con `openapi.json` antes de decidir. TypeScript es lo recomendado.
 - **Formularios con errores por campo** (ERR-03), textos externalizados (I18N-01) y accesibilidad AA (ACC).
 - **Pruebas de extremo a extremo** con un navegador real (QA-04) y una compilación a **recursos estáticos** con configuración en tiempo de ejecución (DEL-01, sección 4.2).
+
+### Implicaciones de Angular
+
+| Requisito | Cómo se cubre en Angular |
+|---|---|
+| Interceptores HTTP (AUTH-05, AUTH-06) | `HttpInterceptorFn` con `provideHttpClient(withInterceptors([...]))`. El refresh se serializa con un único `Observable` compartido (`shareReplay`) y, entre pestañas, con `navigator.locks` |
+| Guardas de ruta (AUTZ-02) | `CanActivateFn` / `CanMatchFn` según `permissions` del token |
+| Token solo en memoria (AUTH-02) | Servicio `providedIn: 'root'` con una `signal`; restauración de sesión en `provideAppInitializer` (AUTH-04) |
+| Cliente tipado (OA-01) | `openapi-typescript` genera los tipos; las llamadas pueden hacerse con `HttpClient` tipado a mano sobre esos tipos o con un generador específico de Angular (p. ej. `ng-openapi-gen`, **no probado**). Se mantiene OA-04: sin capa manual de tipos duplicados |
+| Compatibilidad TypeScript | `openapi-typescript` 7.13 exige TypeScript 5.x; comprobar que la versión de TypeScript que exige la versión de Angular elegida sea compatible (sección 3.4) |
+| Formularios con errores por campo (ERR-03) | Reactive Forms, con `setErrors` por `errors[].field` |
+| i18n (I18N-01) | `@angular/localize` o una librería de traducción en tiempo de ejecución; con la configuración cargada al arrancar (4.2) conviene la segunda |
+| Carga por rutas (PERF-01) | `loadComponent` / `loadChildren` |
+| Pruebas (QA-02 a QA-04) | Vitest o Jasmine/Karma para unidades, Playwright o Cypress para e2e |
+| Entrega estática (DEL-01) | `ng build` (salida en `dist/`), con `config.json` en `assets`/`public` cargado antes del arranque |
 
 ---
 
@@ -153,6 +168,7 @@ Se arrancó el backend (`developer`, perfil `local`) y se analizó la especifica
 | 7 | **`/v3/api-docs.yaml` devolvía `401`** (la ruta no estaba en la lista pública) | Las herramientas que piden el YAML no pueden descargarlo sin token. El JSON sí funciona | P1 ✔ corregido |
 | 8 | **`info.version` es `dev`** y la URL del servidor es `http://localhost:8080` («Generated server url») | El contrato no indica qué versión de la API es ni dónde está | P1 ✔ corregido |
 | 9 | **La entrega del refresh token por cookie no se puede expresar en el esquema**: `TokenResponse.refreshToken` es **opcional** en el esquema: **para clientes web nunca viene en el cuerpo** (va en `Set-Cookie`, que ahora sí está descrita en las respuestas) | El cliente web debe ignorar ese campo. Se explica en la sección 5 | Informativo |
+| 8b | **`servers[0].url` del contrato versionado es `http://localhost`** (sin puerto), porque indica desde dónde se descargó, no dónde está la API | Ningún generador debe usar esa URL: la base de la API se toma siempre de la configuración en tiempo de ejecución (sección 4.2) | Informativo |
 | 10 | **`Retry-After` no es legible desde el navegador** (CORS no lo expone); `Set-Cookie` tampoco lo es nunca | Para el tiempo de espera de un `429`, usar `retryAfterSeconds` del cuerpo (sección 8) | Informativo |
 
 **Estado.** Los huecos 1 a 4 (P0) están corregidos en el backend con anotaciones de OpenAPI en la capa web, sin cambiar la lógica de negocio. `OpenApiContractTest` los fija: compara el contrato con lo que la API devuelve de verdad (estados, errores reales frente al esquema `Problem`, campos obligatorios y anulables). Los P1 (5 a 8) también están corregidos: `operationId` explícitos (35 de 35, con una tabla fija en el test), respuestas declaradas como `application/json`, `.yaml` público, versión de la compilación en `info.version` y una descripción útil para el servidor. **El contrato ya no tiene huecos conocidos** más allá de los informativos (9 y 10).
@@ -339,9 +355,9 @@ La respuesta del login también trae `expiresIn` (segundos) y `expiresAt` (fecha
 
 ### 5.4 Cliente móvil (fuera del alcance actual; solo referencia)
 
-Esta consola es solo web. Se conserva como referencia de cómo funciona un cliente móvil de cualquier aplicación, que difiere de la web en cómo se entrega el refresh token. La plataforma la decide **el cliente registrado**, no la petición: un cliente `MOBILE` nunca recibe cookie.
+Esta consola es solo web. Se conserva como referencia de cómo funciona un cliente móvil de cualquier aplicación. **La entrega del refresh token no depende de la plataforma sino del campo `refreshDelivery` del cliente registrado** (no de la petición): `COOKIE` (por defecto en `WEB`) o `BODY` (por defecto en `MOBILE` y `SERVICE`). Un cliente `WEB` puede configurarse con `BODY` (D4) y entonces se comporta como la columna `MOBILE` en lo relativo al token; un cliente `MOBILE` nunca debería usar `COOKIE`.
 
-| Aspecto | `WEB` | `MOBILE` |
+| Aspecto | `WEB` (`COOKIE`) | `MOBILE` (`BODY`) |
 |---|---|---|
 | Refresh token en el login | Cookie `HttpOnly` | **En el cuerpo** (`refreshToken`) |
 | Enviar el refresh token | Automático (cookie) | Cuerpo `{ "refreshToken": "…" }` en `POST /auth/refresh` |
@@ -409,14 +425,14 @@ Prefijo común: `/api/v1`. Los identificadores son UUID y las fechas, ISO-8601 e
 
 | Operación | Permiso | Petición | Respuesta real |
 |---|---|---|---|
-| `POST /auth/login` | Público | Cabecera `X-Client-Id`. Cuerpo `{ email, password, deviceName? }` | `200` `TokenResponse`. Web: cookie `refresh_token`. Móvil: `refreshToken` en el cuerpo |
-| `POST /auth/refresh` | Público (cookie o cuerpo) | Cabecera `X-Client-Id`. Web: cookie. Móvil: `{ refreshToken }` | `200` `TokenResponse` (token rotado) |
+| `POST /auth/login` | Público | Cabecera `X-Client-Id`. Cuerpo `{ email, password, deviceName? }` | `200` `TokenResponse`. Cliente con `refreshDelivery=COOKIE`: cookie `refresh_token`. Con `BODY`: `refreshToken` en el cuerpo |
+| `POST /auth/refresh` | Público (cookie o cuerpo) | Cabecera `X-Client-Id`. `COOKIE`: cookie. `BODY`: `{ refreshToken }` | `200` `TokenResponse` (token rotado) |
 | `POST /auth/logout` | Bearer | — | `204`. Borra la cookie |
 | `POST /auth/logout-all` | Bearer | — | `204`. Borra la cookie |
 | `GET /.well-known/jwks.json` (sin prefijo `/api/v1`) | Público | — | `200` claves públicas |
 | `GET /actuator/health[/liveness\|/readiness]` (sin prefijo) | Público | — | `200` |
 
-`TokenResponse`: `accessToken`, `tokenType` (`Bearer`), `expiresIn`, `expiresAt`, `refreshToken` (solo móvil), `refreshTokenExpiresAt`, `application`, `sessionId`.
+`TokenResponse`: `accessToken`, `tokenType` (`Bearer`), `expiresIn`, `expiresAt`, `refreshToken` (solo con `refreshDelivery=BODY`), `refreshTokenExpiresAt`, `application`, `sessionId`.
 
 ### 7.2 Usuario autenticado (token de cualquier aplicación)
 
@@ -450,8 +466,8 @@ La consola usa estos endpoints solo para la **cuenta del propio administrador** 
 | `GET /admin/applications/{appId}` | `applications:read` | — | `200` |
 | `PATCH /admin/applications/{appId}` | `applications:write` | `{ name?, description?, status?, selfRegistration?, defaultRoleId? }` | `200` |
 | `GET /admin/applications/{appId}/clients` | `applications:read` | — | `200` lista de `ClientResponse`. No paginado |
-| `POST /admin/applications/{appId}/clients` | `applications:write` | `{ clientId?, name, platform, allowedOrigins?, accessTokenTtlSeconds?, refreshTokenTtlSeconds? }` | **`201`** `ClientResponse`. Para `SERVICE`, incluye `clientSecret` **una sola vez** |
-| `PATCH /admin/applications/{appId}/clients/{clientId}` | `applications:write` | `{ name?, allowedOrigins?, accessTokenTtlSeconds?, refreshTokenTtlSeconds?, status? }` | `200`. Aquí `{clientId}` es el **UUID interno** (campo `id`), no el `clientId` público |
+| `POST /admin/applications/{appId}/clients` | `applications:write` | `{ clientId?, name, platform, refreshDelivery?, allowedOrigins?, accessTokenTtlSeconds?, refreshTokenTtlSeconds? }` | **`201`** `ClientResponse`. Para `SERVICE`, incluye `clientSecret` **una sola vez** |
+| `PATCH /admin/applications/{appId}/clients/{clientId}` | `applications:write` | `{ name?, refreshDelivery?, allowedOrigins?, accessTokenTtlSeconds?, refreshTokenTtlSeconds?, status? }` | `200`. Aquí `{clientId}` es el **UUID interno** (campo `id`), no el `clientId` público |
 | `POST /admin/applications/{appId}/clients/{clientId}/secret` | `applications:write` | — | `200` con el nuevo `clientSecret` (una sola vez). Solo clientes `SERVICE` (`422` en los demás). `{clientId}` es también el UUID interno |
 | `GET /admin/applications/{appId}/permissions` | `applications:read` | — | `200` lista de `PermissionResponse`. No paginado |
 | `POST /admin/applications/{appId}/permissions` | `applications:write` | `{ code, description? }` | **`201`** |
@@ -604,7 +620,7 @@ Los administradores usan `/users/me/*` para gestionar su propia cuenta. En parti
 | RF-30 | **Lista de aplicaciones** | Paginada. Código, nombre y estado. `auth-admin` se distingue como **aplicación de la plataforma** |
 | RF-31 | **Crear aplicación** | `code` con las reglas de la sección 10 (**no se podrá cambiar después**: avisarlo) y nombre |
 | RF-32 | **Detalle de aplicación** | Editar nombre, descripción y estado. Activar el auto-registro exige un rol por defecto (de esa aplicación). Aviso de que desactivar la aplicación impide el login en todos sus clientes |
-| RF-33 | **Clientes** | Lista por aplicación. Crear con plataforma `WEB`/`MOBILE`/`SERVICE`. Orígenes solo para `WEB`, con validación del formato. TTL con los rangos de la sección 10. Editar nombre, orígenes, TTL y estado |
+| RF-33 | **Clientes** | Lista por aplicación. Crear con plataforma `WEB`/`MOBILE`/`SERVICE`. Selector de **entrega del refresh token** (`refreshDelivery`: `COOKIE` o `BODY`), con el valor por defecto según la plataforma y una explicación (`COOKIE` solo si la consola y la API están en el mismo sitio; `BODY` funciona desde cualquier dominio). Orígenes solo para `WEB`, con validación del formato. TTL con los rangos de la sección 10. Editar nombre, orígenes, TTL y estado |
 | RF-34 | **Secreto de cliente** | Para `SERVICE`, el secreto se muestra **una sola vez** (al crear o rotar), en un diálogo que obliga a copiarlo y confirmar. **No se conserva en el estado ni en el historial** una vez cerrado. Rotar pide confirmación («el secreto anterior deja de valer ya») |
 | RF-35 | **Permisos** | Catálogo por aplicación (lista y crear). Formato `recurso:accion` |
 | RF-36 | **Roles** | Lista con sus permisos. Crear un rol con permisos iniciales. Asignar permisos con un selector múltiple que **reemplaza el conjunto completo** |
@@ -642,6 +658,7 @@ El **servidor es la fuente de verdad**: el frontend las replica solo para dar me
 | **Código de permiso** | `recurso:accion` (varios niveles posibles, por ejemplo `reports:sales:export`): minúsculas, dígitos y guiones. 3 a 100 caracteres. Único por aplicación |
 | **Nombres y descripciones** | Nombre: hasta 100. Descripción: hasta 1000 |
 | **Plataforma de un cliente** | `WEB`, `MOBILE` o `SERVICE`. **No se puede cambiar** tras crearlo. Solo `SERVICE` es confidencial y tiene secreto |
+| **Entrega del refresh token** (`refreshDelivery`) | `COOKIE` (solo mismo sitio) o `BODY` (cualquier dominio). Por defecto `COOKIE` en `WEB` y `BODY` en el resto. Se puede cambiar con `PATCH`. Cambiarlo en un cliente en uso invalida el transporte de las sesiones existentes (`INVALID_REFRESH_TOKEN`): avisarlo |
 | **Orígenes** | Solo en clientes `WEB`. Formato `http(s)://host[:puerto]`, sin ruta ni parámetros. Máximo 20. Se normalizan a minúsculas y sin duplicados |
 | **TTL del access token** | De **60 s a 3600 s** (1 min a 1 h). Por defecto 900 s |
 | **TTL del refresh token** | De **3600 s a 7 776 000 s** (1 h a 90 días). Por defecto 7 días (web) y 30 días (móvil) |
@@ -752,7 +769,7 @@ Resumen de lo que el backend **no hace o hace de forma distinta a lo esperable**
 
 | Fase | Contenido | Criterio de aceptación |
 |---|---|---|
-| **F0. Decisiones y contrato** | Resolver D4 y D7 (el resto ya está decidido). ~~Backend: corregir los huecos P0 del OpenAPI~~ (hecho, 3.3). Registrar los clientes y orígenes de desarrollo | Contrato regenerado con estados, errores, campos obligatorios y rutas públicas correctos |
+| **F0. Decisiones y contrato** | Resolver D4 y D7 (el resto ya está decidido; D2 = Angular). ~~Backend: corregir los huecos P0 del OpenAPI~~ (hecho, 3.3). Registrar los clientes y orígenes de desarrollo | Contrato regenerado con estados, errores, campos obligatorios y rutas públicas correctos |
 | **F1. Base** | Proyecto, TypeScript estricto, cliente generado (OA-01 a OA-03), configuración en tiempo de ejecución, integración continua, sistema de diseño base e i18n | CI en verde, con la comprobación de tipos generados |
 | **F2. Autenticación** | Login, restauración de sesión, refresh proactivo y reactivo, un solo refresh a la vez, logout, sincronización entre pestañas, guardas de rutas, manejo de errores (sección 8) y la cuenta del administrador (RF-10, RF-11) | Pruebas unitarias y e2e de QA-02 y QA-04 en verde, incluida la reutilización de un refresh token |
 | **F3. Administración I** | Usuarios (RF-20 a RF-24), aplicaciones y clientes (RF-30 a RF-34) | Un administrador crea una aplicación y un cliente web y el origen se usa desde el propio frontend |
