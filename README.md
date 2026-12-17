@@ -59,6 +59,8 @@ genera en cada respuesta y escribe en `index.html` (marcador `CSP_NONCE`).
 - `config.json` se edita en el servidor, sin recompilar. Si cambia el origen de la API, cambia también `${API_ORIGIN}`.
 - HTTPS y HSTS (SEC-01) dependen de quien termine TLS; la consola solo debería publicarse en una red restringida (SEC-10).
 
+La revisión de seguridad del módulo de autenticación (SEC-09) está en `docs/SECURITY_REVIEW_AUTH.md`, con los hallazgos, lo verificado y lo que sigue pendiente.
+
 ## Contrato de la API
 
 `docs-backend/openapi.json` es la copia versionada del contrato (OA-02). Al actualizarla, ejecuta `npm run api:generate`.

@@ -5,9 +5,14 @@ import { messageFor, sessionEndedMessage } from '../../core/api/error-messages';
 import { toApiError } from '../../core/api/problem';
 import { AuthService } from '../../core/auth/auth.service';
 
-/** Solo rutas internas: evita redirecciones abiertas a otros sitios. */
-function safeReturnUrl(value: string | null): string {
-  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/login') ? value : '/';
+/**
+ * Solo rutas internas: evita redirecciones abiertas a otros sitios. Se rechaza también la barra invertida,
+ * que algunos navegadores tratan como `/` (`/\\sitio.com` equivaldría a `//sitio.com`).
+ */
+export function safeReturnUrl(value: string | null): string {
+  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/login') && !value.includes('\\')
+    ? value
+    : '/';
 }
 
 @Component({
