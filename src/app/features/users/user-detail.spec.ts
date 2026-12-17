@@ -287,4 +287,27 @@ describe('UserDetail', () => {
       expect(input.value).toHaveLength(20);
     });
   });
+  it('con access:write y applications:read permite elegir una aplicación y continuar a conceder el acceso', async () => {
+    await setup(['users:read', 'users:write', 'access:read', 'access:write', 'applications:read']);
+    await loadUser();
+    http.expectOne((r) => r.url === 'http://api/api/v1/admin/applications').flush({
+      content: [{ id: 'a9', code: 'facturas', name: 'Facturas' }], page: 0, size: 20, totalElements: 1, totalPages: 1,
+    });
+    await settle();
+    expect(el.querySelector('#grant-app')).not.toBeNull();
+    expect(el.querySelector('.grant a')).toBeNull();
+    choose('grant-app', 'a9');
+    await settle();
+    const link = el.querySelector<HTMLAnchorElement>('.grant a')!;
+    expect(link.getAttribute('href')).toBe('/aplicaciones/a9/accesos?usuario=u1');
+    // Y cada acceso existente se edita en la pantalla de accesos de su aplicación.
+    expect(el.querySelector('tbody a.button')?.getAttribute('href')).toContain('/accesos?usuario=u1');
+  });
+
+  it('sin access:write no ofrece conceder ni editar accesos', async () => {
+    await setup();
+    await loadUser();
+    expect(el.querySelector('#grant-app')).toBeNull();
+    expect(el.querySelector('tbody a.button')).toBeNull();
+  });
 });

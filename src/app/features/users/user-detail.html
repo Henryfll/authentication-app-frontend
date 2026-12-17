@@ -114,6 +114,9 @@
                   <th scope="col">Desde</th>
                   <th scope="col">Hasta</th>
                   <th scope="col">Vigencia</th>
+                  @if (canGrant) {
+                    <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                  }
                 </tr>
               </thead>
               <tbody>
@@ -132,6 +135,18 @@
                         {{ item.effective ? 'Efectivo' : 'No efectivo' }}
                       </span>
                     </td>
+                    @if (canGrant) {
+                      <td>
+                        <a
+                          class="button"
+                          [routerLink]="['/aplicaciones', item.application.id, 'accesos']"
+                          [queryParams]="{ usuario: userId() }"
+                          [attr.aria-label]="'Editar acceso a ' + item.application.name"
+                        >
+                          Editar
+                        </a>
+                      </td>
+                    }
                   </tr>
                 }
               </tbody>
@@ -140,6 +155,25 @@
         }
       } @else {
         <p role="status">Cargando…</p>
+      }
+
+      @if (canGrant) {
+        <div class="grant">
+          <div class="field">
+            <label for="grant-app">Conceder acceso a una aplicación</label>
+            <select id="grant-app" (change)="grantAppId.set($any($event.target).value)">
+              <option value="">Elige una aplicación…</option>
+              @for (app of applications(); track app.id) {
+                <option [value]="app.id">{{ app.name }} ({{ app.code }})</option>
+              }
+            </select>
+          </div>
+          @if (grantAppId()) {
+            <a class="button primary" [routerLink]="['/aplicaciones', grantAppId(), 'accesos']" [queryParams]="{ usuario: userId() }">
+              Continuar
+            </a>
+          }
+        </div>
       }
     </section>
   }

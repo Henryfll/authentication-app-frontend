@@ -63,6 +63,23 @@ test.describe('Accesos', () => {
     // El filtro por estado.
     await page.locator('#filter-status').selectOption('REVOKED');
     await expect(page.getByText('No hay accesos que coincidan')).toBeVisible();
+
+    // Desde la ficha del usuario: editar un acceso existente y conceder uno nuevo a otra aplicación.
+    await page.goto(`/usuarios?email=${encodeURIComponent(email)}`);
+    await page.locator('tbody tr', { hasText: email }).getByRole('link', { name: email }).click();
+    const access = page.locator('section[aria-labelledby=access-title]');
+    await access.getByRole('link', { name: /Editar acceso a Prueba de accesos/ }).click();
+    await expect(page).toHaveURL(/\/accesos\?usuario=/);
+    await expect(page.locator('#editor-title')).toContainText(`Editar acceso de ${email}`);
+    await expect(page.getByLabel('Lector')).toBeChecked();
+
+    await page.goBack();
+    const options = access.locator('#grant-app option');
+    await expect(options).not.toHaveCount(1); // la lista de aplicaciones carga después
+    await access.locator('#grant-app').selectOption({ index: 1 });
+    await access.getByRole('link', { name: 'Continuar' }).click();
+    await expect(page).toHaveURL(/\/accesos\?usuario=/);
+    await expect(page.locator('#editor-title')).toBeVisible();
   });
 
   test('administradores de la plataforma: el propio acceso no se puede revocar', async ({ page }) => {

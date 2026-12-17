@@ -33,6 +33,10 @@ export class AccessApi {
     );
   }
 
+  get(appId: string, userId: string): Promise<Access> {
+    return request(this.#http.get<Access>(this.#app(appId, `/${encodeURIComponent(userId)}`)));
+  }
+
   listForApplication(appId: string, status: AccessStatus | null, page: number): Promise<AccessPage> {
     let params = new HttpParams().set('page', page);
     if (status) params = params.set('status', status);

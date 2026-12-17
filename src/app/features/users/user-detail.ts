@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { PASSWORD_RULES, accessStatusLabel, statusChangeConsequence, userStatusLabel } from '../../shared/labels';
 import { generatePassword } from '../../shared/password';
 import { Access, AccessApi } from '../access/access-api';
+import { Application, ApplicationsApi } from '../applications/applications-api';
 import { USER_STATUSES, User, UserStatus, UsersApi } from './users-api';
 
 @Component({
@@ -21,6 +22,7 @@ export class UserDetail implements OnInit {
   readonly #users = inject(UsersApi);
   readonly #accessApi = inject(AccessApi);
   readonly #auth = inject(AuthService);
+  readonly #apps = inject(ApplicationsApi);
   private readonly confirm = viewChild.required<ConfirmDialog>('confirm');
 
   /** Parámetro de ruta `:userId` (withComponentInputBinding). */
@@ -39,6 +41,12 @@ export class UserDetail implements OnInit {
     const error = this.loadError();
     return error ? messageFor(error) : null;
   });
+
+  /** Conceder o editar accesos se hace en la pantalla de accesos de la aplicación (RF-41). */
+  protected readonly canGrant =
+    this.#auth.hasPermission('access:write') && this.#auth.hasPermission('applications:read');
+  protected readonly applications = signal<readonly Application[]>([]);
+  protected readonly grantAppId = signal('');
 
   protected readonly access = signal<readonly Access[] | null>(null);
   protected readonly accessError = signal<string | null>(null);
@@ -94,6 +102,14 @@ export class UserDetail implements OnInit {
       this.access.set(await this.#accessApi.listForUser(this.userId()));
     } catch (e) {
       this.accessError.set(messageFor(toApiError(e)));
+    }
+    if (this.canGrant) {
+      try {
+        // Primera página: suficiente para elegir; el resto se alcanza desde la lista de aplicaciones.
+        this.applications.set((await this.#apps.list(0)).content);
+      } catch {
+        this.applications.set([]);
+      }
     }
   }
 

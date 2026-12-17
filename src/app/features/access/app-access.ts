@@ -46,6 +46,8 @@ export class AppAccess implements OnInit {
 
   /** Parámetro de ruta `:appId`. */
   readonly appId = input.required<string>();
+  /** Parámetro de consulta `?usuario=<id>`: abre el editor para ese usuario (desde su ficha). */
+  readonly usuario = input<string>();
 
   protected readonly canWrite = this.#auth.hasPermission('access:write');
   protected readonly canReadUsers = this.#auth.hasPermission('users:read');
@@ -120,10 +122,28 @@ export class AppAccess implements OnInit {
       this.app.set(await this.#apps.get(this.appId()));
       void this.loadList();
       void this.loadRoles();
+      void this.openForUser();
     } catch (e) {
       this.loadError.set(toApiError(e));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Desde la ficha del usuario: edita su acceso si ya tiene uno y, si no, lo concede. */
+  protected async openForUser(): Promise<void> {
+    const userId = this.usuario();
+    if (!userId || !this.canWrite) return;
+    void this.resolveEmails([userId]);
+    try {
+      this.startEdit(await this.#api.get(this.appId(), userId));
+    } catch (e) {
+      if (toApiError(e).status !== 404) {
+        this.message.set({ kind: 'error', text: messageFor(toApiError(e)) });
+        return;
+      }
+      this.startNew();
+      this.target.set({ userId, isNew: true });
     }
   }
 

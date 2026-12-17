@@ -170,9 +170,9 @@
         @if (t.userId) {
           <div class="field">
             <label for="grant-status">Estado</label>
-            <select id="grant-status" [value]="status()" (change)="status.set($any($event.target).value)">
+            <select id="grant-status" (change)="status.set($any($event.target).value)">
               @for (s of offeredStatuses(); track s) {
-                <option [value]="s">{{ statusLabel(s) }}</option>
+                <option [value]="s" [selected]="status() === s">{{ statusLabel(s) }}</option>
               }
             </select>
             @if (isPlatform() && targetIsSelf()) {

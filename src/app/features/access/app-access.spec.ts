@@ -223,6 +223,52 @@ describe('AppAccess', () => {
     });
   });
 
+  describe('?usuario= (desde la ficha del usuario)', () => {
+    const open = async (userId: string) => {
+      TestBed.configureTestingModule({
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          { provide: AppConfigService, useValue: { config: { apiBaseUrl: 'http://api', clientId: 'x' } } },
+          { provide: AuthService, useValue: { hasPermission: () => true, claims: () => ({ sub: 'me' }) } },
+        ],
+      });
+      http = TestBed.inject(HttpTestingController);
+      fixture = TestBed.createComponent(AppAccess);
+      fixture.componentRef.setInput('appId', 'a1');
+      fixture.componentRef.setInput('usuario', userId);
+      el = fixture.nativeElement as HTMLElement;
+      await settle();
+      http.expectOne(BASE).flush(app());
+      await settle();
+    };
+
+    it('si el usuario ya tiene acceso, abre el editor con su configuración', async () => {
+      await open('u1');
+      http.expectOne((r) => r.url === `${BASE}/access`).flush(page([]));
+      http.expectOne(`${BASE}/roles`).flush([role]);
+      http.expectOne(`${BASE}/access/u1`).flush(access('u1', { status: 'SUSPENDED' }));
+      http.match('http://api/api/v1/admin/users/u1').forEach((r) => r.flush(user('u1', 'ana@example.test')));
+      await settle();
+      expect(el.querySelector('#editor-title')?.textContent).toContain('Editar acceso de ana@example.test');
+      expect(el.querySelector<HTMLSelectElement>('#grant-status')!.value).toBe('SUSPENDED');
+      expect(el.querySelector<HTMLInputElement>('fieldset input[type=checkbox]')!.checked).toBe(true);
+    });
+
+    it('si no tiene acceso (404), abre el editor para concederlo', async () => {
+      await open('u1');
+      http.expectOne((r) => r.url === `${BASE}/access`).flush(page([]));
+      http.expectOne(`${BASE}/roles`).flush([role]);
+      http.expectOne(`${BASE}/access/u1`).flush(problem(404, 'ACCESS_NOT_FOUND').body, { status: 404, statusText: 'Not Found' });
+      http.match('http://api/api/v1/admin/users/u1').forEach((r) => r.flush(user('u1', 'ana@example.test')));
+      await settle();
+      expect(el.querySelector('#editor-title')?.textContent).toContain('Conceder acceso');
+      expect(el.textContent).toContain('ana@example.test');
+      expect(el.querySelector('#grant-status')).not.toBeNull();
+    });
+  });
+
   it('un 404 muestra «Aplicación no encontrada»', async () => {
     await setup();
     http.expectOne(BASE).flush(problem(404, 'APPLICATION_NOT_FOUND').body, { status: 404, statusText: 'Not Found' });
