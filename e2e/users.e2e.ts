@@ -6,7 +6,8 @@ test.describe('Usuarios', () => {
     const { email } = credentials();
     await login(page);
     await page.getByRole('navigation').getByRole('link', { name: 'Usuarios' }).click();
-    await expect(page.locator('tbody tr', { hasText: email })).toBeVisible();
+    // Las pruebas acumulan usuarios (no se pueden borrar): el administrador puede no estar en la primera página.
+    await expect(page.locator('tbody tr').first()).toBeVisible();
 
     await page.getByLabel('Correo contiene').fill(email.split('@')[0]!.toUpperCase()); // sin distinguir mayúsculas
     await page.getByRole('button', { name: 'Buscar' }).click();
@@ -139,7 +140,7 @@ test.describe('Detalle de usuario', () => {
 
   test('en la propia cuenta no se puede bloquear', async ({ page }) => {
     await login(page);
-    await page.goto('/usuarios');
+    await page.goto(`/usuarios?email=${encodeURIComponent(credentials().email)}`);
     await page.locator('tbody tr', { hasText: credentials().email }).getByRole('link').click();
     await expect(page.getByText('Es tu propia cuenta')).toBeVisible();
     await expect(page.getByLabel('Nuevo estado').locator('option')).toHaveText(['Selecciona…']);

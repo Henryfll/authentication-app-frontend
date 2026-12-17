@@ -24,7 +24,7 @@ test.describe('Aplicaciones y clientes', () => {
 
     await expect(page.getByText('aplicación de la propia plataforma')).toBeVisible();
     await expect(page.locator('#status option[value=INACTIVE]')).toBeDisabled();
-    await expect(page.locator('tbody tr', { hasText: 'auth-admin-web' })).toContainText('http://localhost:4200');
+    await expect(page.locator('tbody tr', { hasText: /auth-admin-web(?!-)/ })).toContainText('http://localhost:4200');
   });
 
   test('crear una aplicación y gestionar sus clientes, incluido el secreto de un servicio', async ({ page }) => {
