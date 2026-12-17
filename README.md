@@ -41,6 +41,7 @@ E2E_EMAIL=admin@ejemplo.com E2E_PASSWORD='...' npm run e2e
 - El backend limita a 10 logins por minuto y por correo y toda la suite usa la misma cuenta: el helper `login` espera la cuenta atrás de la pantalla y reintenta, así que una ejecución completa tarda ~1 minuto.
 - Los usuarios no se pueden borrar: cada ejecución deja usuarios `e2e-*@example.test` en la base de desarrollo (`docker compose down -v` en el backend para empezar de cero).
 - `e2e/a11y.e2e.ts` recorre todas las pantallas con axe-core (WCAG 2.1 AA, ACC-01). axe no mide el orden del foco ni el sentido de los textos: no sustituye una revisión manual con teclado y lector de pantalla.
+- `e2e/body-delivery.e2e.ts` prueba la consola con `refreshDelivery=BODY` (D4). Se omite sin `E2E_BODY_CLIENT_ID`: el `client_id` de un cliente WEB de `auth-admin` con `refreshDelivery=BODY`, `accessTokenTtlSeconds=120` y el origen `http://localhost:4200`. Los clientes no se pueden borrar: se crea uno una vez. Tarda ~1 minuto porque espera a la renovación automática.
 - Todavía no corren en la integración continua porque necesitan un backend accesible desde el runner.
 
 ## Seguridad y despliegue
